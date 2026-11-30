@@ -13,6 +13,10 @@
 - **更新比對** — 上傳新版料號總表，逐筆列出新增／消失／庫存增減／單價變動／欄位異動，確認後才套用並留存異動紀錄。
 - **資料庫** — 料號主檔／BOM主檔／BOM明細三張表的 Excel，可離線維護後整份上傳。
 
+## 請購單預填
+
+虛擬辦公室可用網址片段 `#prefill=<base64url>`（或由開啟它的視窗 `postMessage`）把 [請購單](form-pr.html) 欄位帶好。沒有 `autoSubmit` 時由人自己按送出；`autoSubmit: true` 且這個瀏覽器已經登入、有編輯權限時，才走原本的送出。不會代為登入。契約見 [docs/pr-prefill.md](docs/pr-prefill.md)。
+
 ## 技術
 
 單一 HTML 檔。線上版以 Google Apps Script 為 API、Google 試算表為資料庫（料號主檔／BOM主檔／BOM明細／異動紀錄／系統／使用者），本機快取存於瀏覽器 IndexedDB；`API_URL` 留空則為純本機模式，不需登入。Excel 讀寫使用 SheetJS（CDN）。資料轉移用資料庫 Excel 或 JSON 備份。
