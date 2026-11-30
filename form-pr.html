@@ -297,7 +297,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         <td colspan="3" class="c">數量合計：</td>
         <td class="c"><span class="in ro" id="tqty"></span></td>
         <td class="c"><span class="in ro" id="tunit"></span></td>
-        <td colspan="3" class="r">金額合計(未稅)　NTD$ <span class="in inl ro" id="tamt"></span></td>
+        <td colspan="3" class="r">金額合計(未稅)　<span id="tcur">NTD$</span> <span class="in inl ro" id="tamt"></span></td>
       </tr>
     </tfoot>
   </table>
@@ -375,6 +375,32 @@ function fmtNum(n){
   if(!isFinite(n) || n === 0) return '';
   return (Math.round(n * 100) / 100).toString();
 }
+/* 有填才算「有這個數」；0 算有，空白不算 */
+function hasText(v){ return v != null && String(v).trim() !== ''; }
+/* 請購幣別 → 合計列的幣別符號。不認識的維持原本的 NTD$。 */
+function curMark(cur){
+  const c = String(cur == null ? '' : cur).replace(/[\s\u3000]+/g, '').toUpperCase();
+  if(c === '台幣' || c === '新台幣' || c === '新臺幣' || c === 'NTD' || c === 'NTD$' || c === 'NT$' || c === 'TWD')
+    return 'NTD$';
+  if(c === '美金' || c === '美元' || c === 'USD' || c === 'USD$' || c === 'US$') return 'USD$';
+  if(c === '歐元' || c === 'EUR' || c === 'EUR€' || c === 'EUR$' || c === '€') return 'EUR€';
+  if(c === '日幣' || c === '日圓' || c === '日元' || c === 'JPY' || c === 'JPY¥') return 'JPY¥';
+  if(c === '人民幣' || c === 'RMB' || c === 'CNY' || c === 'RMB¥') return 'RMB¥';
+  return 'NTD$';
+}
+/* 一列金額：數量與單價都有就用數量×單價；否則用明示的 amount；再不然仍是數量×單價（空白當 0） */
+function lineAmtOf(it){
+  it = it || {};
+  if(hasText(it.qty) && hasText(it.price)){
+    const computed = num(it.qty) * num(it.price);
+    if(hasText(it.amount) && Math.abs(num(it.amount) - computed) > 0.005)
+      console.warn('請購金額與數量×單價相差超過 0.005，已改用數量×單價',
+        {qty:it.qty, price:it.price, amount:it.amount, keep:computed});
+    return computed;
+  }
+  if(hasText(it.amount)) return num(it.amount);
+  return num(it.qty) * num(it.price);
+}
 
 /* ---------- 產生 11 列明細 ---------- */
 (function buildRows(){
@@ -396,8 +422,11 @@ function fmtNum(n){
   /* 所有可填欄位：純文字可編輯、貼上不帶格式、不能換行 */
   document.querySelectorAll('#sheet .in').forEach(el => {
     const ro = el.classList.contains('ro');
+    const k = el.getAttribute('data-k') || '';
+    /* 金額欄預設唯讀，但數量或單價空白時要能手打，所以先掛上輸入事件 */
+    const isAmt = /AMT$/.test(k);
     el.setAttribute('contenteditable', ro ? 'false' : 'true');
-    if(ro) return;
+    if(ro && !isAmt) return;
     el.addEventListener('paste', ev => {
       ev.preventDefault();
       const txt = (ev.clipboardData || window.clipboardData).getData('text/plain');
@@ -518,16 +547,57 @@ SUG.addEventListener('mousedown', ev => {
 window.addEventListener('scroll', hideSug, true);
 
 /* ---------- 金額與合計 ---------- */
+/* 數量、單價都有：金額唯讀。有一邊空白：金額可打（檢視模式仍鎖住）。 */
+function amtCellEditable(cell, on){
+  if(!cell) return;
+  const view = (typeof MODE !== 'undefined' && MODE === 'view');
+  const edit = !!on && !view;
+  const want = edit ? 'true' : 'false';
+  if(cell.classList.contains('ro') !== edit && cell.getAttribute('contenteditable') === want) return;
+  cell.classList.toggle('ro', !edit);
+  cell.setAttribute('contenteditable', want);
+}
 function recalc(){
   let tq = 0, ta = 0, units = [];
   for(let n = 1; n <= ROWS; n++){
-    const q = num(getv('I'+n+'QTY')), p = num(getv('I'+n+'PRICE'));
-    const amt = q * p;
+    const qText = getv('I'+n+'QTY'), pText = getv('I'+n+'PRICE');
     const cell = fld('I'+n+'AMT');
-    if(cell) cell.textContent = fmtNum(amt);
-    const used = getv('I'+n+'CODE') || getv('I'+n+'NAME') || q || p;
+    let amt = 0;
+    if(qText !== '' && pText !== ''){
+      const computed = num(qText) * num(pText);
+      const aText = cell ? cell.innerText.replace(/ /g, ' ').trim() : '';
+      /* data-amt=calc 是上一輪自己算出來的，改數量時不要當成「使用者另給的金額」一直警告 */
+      const derived = !!(cell && cell.getAttribute('data-amt') === 'calc');
+      if(!derived && aText !== '' && Math.abs(num(aText) - computed) > 0.005)
+        console.warn('第 ' + n + ' 列請購金額與數量×單價相差超過 0.005，已改用數量×單價',
+          {qty:qText, price:pText, amount:aText, keep:computed});
+      amt = computed;
+      if(cell){
+        cell.textContent = fmtNum(amt);
+        cell.setAttribute('data-amt', 'calc');
+      }
+      amtCellEditable(cell, false);
+    }else{
+      /* 先前是數量×單價算出來的，清掉數量或單價後不要把舊金額留成手續費 */
+      if(cell && cell.getAttribute('data-amt') === 'calc'){
+        cell.textContent = '';
+        cell.removeAttribute('data-amt');
+      }
+      let shown = cell ? cell.innerText.replace(/ /g, ' ').trim() : '';
+      const focused = !!(cell && document.activeElement === cell);
+      if(shown !== '' && !focused){
+        const pretty = fmtNum(num(shown));
+        if(cell && pretty !== shown) cell.textContent = pretty;
+        shown = pretty;
+      }
+      amt = shown !== '' ? num(shown) : 0;
+      amtCellEditable(cell, true);
+    }
+    const shownAmt = cell ? cell.innerText.replace(/ /g, ' ').trim() : '';
+    const used = getv('I'+n+'CODE') || getv('I'+n+'NAME') || num(qText) || num(pText) || num(shownAmt);
     if(used){
-      tq += q; ta += amt;
+      if(qText !== '') tq += num(qText);
+      ta += amt;
       const u = getv('I'+n+'UNIT');
       if(u && units.indexOf(u) < 0) units.push(u);
     }
@@ -537,6 +607,8 @@ function recalc(){
   $('tqty').textContent  = fmtNum(tq);
   $('tunit').textContent = units.length === 1 ? units[0] : (units.length ? '—' : '');
   $('tamt').textContent  = fmtNum(ta);
+  const curEl = $('tcur');
+  if(curEl) curEl.textContent = curMark(getv('CUR'));
 }
 
 /* ---------- 表單 → 佔位符對照表 ---------- */
@@ -564,6 +636,14 @@ function b64ToU8(b64){
   for(let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
   return u;
 }
+/* 範本裡的「NTD$」寫死在 DOC_TPL_B64，不改那串常數。填表時先把合計列的幣別換掉，再換 {{佔位符}}。 */
+function fillPrDocXml(xml, m){
+  m = m || {};
+  const mark = xmlEsc(curMark(m.CUR));
+  xml = String(xml).replace('NTD$ {{TAMT}}', mark + ' {{TAMT}}');
+  xml = xml.replace(/\{\{([A-Za-z0-9_]+)\}\}/g, (whole, k) => (k in m) ? xmlEsc(m[k]) : '');
+  return xml;
+}
 
 /* 列印另存 PDF：先把分頁標題換成檔名，瀏覽器的「另存為 PDF」就會直接帶這個名字 */
 function pdfName(m){
@@ -586,7 +666,7 @@ async function exportWordMap(m){
   try{
     const zip = await JSZip.loadAsync(b64ToU8(DOC_TPL_B64));
     let xml = await zip.file('word/document.xml').async('string');
-    xml = xml.replace(/\{\{([A-Za-z0-9_]+)\}\}/g, (whole, k) => (k in m) ? xmlEsc(m[k]) : '');
+    xml = fillPrDocXml(xml, m);
     zip.file('word/document.xml', xml);
     const blob = await zip.generateAsync({type:'blob',
       mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
@@ -630,6 +710,7 @@ function clearAll(){
   document.querySelectorAll('#sheet .in').forEach(el => {
     el.textContent = '';
     el.removeAttribute('data-prefill-req');
+    el.removeAttribute('data-amt');
   });
   setv('KIND', '一般採購'); setv('CUR', '台幣');      /* 公司預設，可改 */
   setv('GM', '陳廷軒'); setv('BUYER', '蘇榆涵'); setv('MGR', '謝嘉元');   /* 簽核預設，可改 */
@@ -844,7 +925,12 @@ function buildRec(){
     const it = {code:getv('I'+n+'CODE'), name:getv('I'+n+'NAME'), qty:getv('I'+n+'QTY'),
       unit:getv('I'+n+'UNIT'), price:getv('I'+n+'PRICE'),
       vendor:rec.vendor, proj:getv('I'+n+'PROJ')};
-    if(it.code || it.name || it.qty || it.price) rec.items.push(it);
+    /* 數量×單價的列不另存 amount，舊單的形狀維持不變。只有金額的列才寫進去。 */
+    if(it.qty === '' || it.price === ''){
+      const a = fmtNum(num(getv('I'+n+'AMT')));
+      if(a) it.amount = a;
+    }
+    if(it.code || it.name || it.qty || it.price || it.amount) rec.items.push(it);
   }
   return rec;
 }
@@ -853,8 +939,8 @@ function buildRec(){
 function buildSummary(rec){
   let tq = 0, ta = 0, units = [];
   rec.items.forEach(it => {
-    const q = num(it.qty), p = num(it.price);
-    tq += q; ta += q * p;
+    if(hasText(it.qty)) tq += num(it.qty);
+    ta += lineAmtOf(it);
     if(it.unit && units.indexOf(it.unit) < 0) units.push(it.unit);
   });
   const brief = rec.items.map(it =>
@@ -878,6 +964,9 @@ function applyRec(rec){
     setv('I'+n+'QTY', it.qty || '');   setv('I'+n+'UNIT', it.unit || '');
     setv('I'+n+'PRICE', it.price || '');
     setv('I'+n+'PROJ', it.proj || '');
+    const cell = fld('I'+n+'AMT');
+    if(cell) cell.removeAttribute('data-amt');
+    setv('I'+n+'AMT', hasText(it.amount) ? String(it.amount) : '');
   }
   recalc();
 }
@@ -896,7 +985,7 @@ function mapFromRec(rec){
     m['I'+n+'CODE'] = it.code || ''; m['I'+n+'NAME'] = it.name || '';
     m['I'+n+'QTY']  = it.qty  || ''; m['I'+n+'UNIT'] = it.unit || '';
     m['I'+n+'PRICE']= it.price|| '';
-    m['I'+n+'AMT']  = (it.qty && it.price) ? fmtNum(num(it.qty) * num(it.price)) : '';
+    m['I'+n+'AMT']  = fmtNum(lineAmtOf(it));
     m['I'+n+'VENDOR'] = it.vendor || ''; m['I'+n+'PROJ'] = it.proj || '';
   }
   const s = buildSummary(rec);
@@ -960,7 +1049,7 @@ async function submitPr(opts){
     + '請購日期：' + rec.date + '\n'
     + '請購部門：' + (rec.dept || '（未填）') + '\n'
     + '品項數：' + s.count + ' 項　數量合計：' + (s.tqty || '0') + (s.tunit || '') + '\n'
-    + '金額合計(未稅)：NTD$ ' + (s.tamt || '0');
+    + '金額合計(未稅)：' + curMark(rec.cur) + ' ' + (s.tamt || '0');
   if(!auto && !confirm(msg)) return;
   setNet('save');
   try{
@@ -1171,16 +1260,16 @@ function prDetailRows(src){
       '填表人':r.by, '建立時間':r.at};
     if(!items.length){ out.push(Object.assign({}, base, {'項次':'', '品號':'', '品名規格':r.brief}, tail)); return; }
     items.forEach((it, i) => out.push(Object.assign({}, base, {
-      '項次':i+1, '品號':it.code||'', '品名規格':it.name||'', '請購數量':n2(it.qty), '單位':it.unit||'',
-      '請購單價':n2(it.price), '請購金額(未稅)':n2(num(it.qty) * num(it.price)),
+      '項次':i+1, '品號':it.code||'', '品名規格':it.name||'',       '請購數量':n2(it.qty), '單位':it.unit||'',
+      '請購單價':n2(it.price), '請購金額(未稅)':n2(lineAmtOf(it)),
       '供應廠商':it.vendor||'', '專案代號':it.proj||''}, tail)));
   });
   return out;
 }
 function prOrderRows(src){
   return src.map(r => { const its = prItems(r);
-    const q = its.length ? its.reduce((s, it) => s + num(it.qty), 0) : num(r.tqty);
-    const a = its.length ? its.reduce((s, it) => s + num(it.qty) * num(it.price), 0) : num(r.tamt);
+    const q = its.length ? its.reduce((s, it) => s + (hasText(it.qty) ? num(it.qty) : 0), 0) : num(r.tqty);
+    const a = its.length ? its.reduce((s, it) => s + lineAmtOf(it), 0) : num(r.tamt);
     return {'單號':r.no, '請購日期':r.date, '請購單別':r.kind, '請購部門':r.dept,
     '請購人員':r.user, '請購幣別':r.cur, '營業稅率':r.tax, '項數':its.length || n2(r.count), '數量合計':n2(q),
     '單位':r.tunit, '金額合計(未稅)':n2(a), '品項摘要':r.brief, '單據備註':r.memo,
@@ -1191,7 +1280,7 @@ function prCodeRows(src){
   src.forEach(r => prItems(r).forEach(it => {
     const k = (it.code || '').trim() || '（無品號）' + (it.name || '');
     if(!g[k]){ g[k] = {code:it.code||'', name:it.name||'', unit:it.unit||'', q:0, a:0, nos:{}, v:{}}; order.push(k); }
-    const b = g[k]; b.q += num(it.qty); b.a += num(it.qty) * num(it.price); b.nos[r.no] = 1;
+    const b = g[k]; b.q += hasText(it.qty) ? num(it.qty) : 0; b.a += lineAmtOf(it); b.nos[r.no] = 1;
     if(it.vendor) b.v[it.vendor] = 1;
   }));
   return order.map(k => { const b = g[k]; return {'品號':b.code, '品名規格':b.name, '單位':b.unit,
@@ -1448,7 +1537,7 @@ function sanitizePrefill(input){
     if(list.length > 11) notes.push('品項超過 11 列，只帶入前 11 列');
     list.slice(0, 11).forEach((it, i) => {
       const n = i + 1;
-      const row = {code:'', name:'', qty:'', unit:'', price:'', proj:''};
+      const row = {code:'', name:'', qty:'', unit:'', price:'', proj:'', amount:''};
       if(!it || typeof it !== 'object' || Array.isArray(it)){
         notes.push('第 ' + n + ' 列格式不正確，已略過');
         items.push(row);
@@ -1462,7 +1551,7 @@ function sanitizePrefill(input){
         if(c.cut) notes.push('第 ' + n + ' 列' + pair[1] + '過長，已截斷');
         row[k] = c.text;
       });
-      [['qty','數量'], ['price','單價']].forEach(pair => {
+      [['qty','數量'], ['price','單價'], ['amount','金額']].forEach(pair => {
         const k = pair[0];
         if(!prefillHas(it, k)) return;
         const num = prefillNum(it[k]);
@@ -1634,6 +1723,8 @@ function prefillWrite(pack){
   if(prefillHas(body, 'items') && Array.isArray(body.items)){
     for(let n = 1; n <= ROWS; n++){
       ['CODE','NAME','QTY','UNIT','PRICE','PROJ','AMT'].forEach(k => setv('I'+n+k, ''));
+      const cell = fld('I'+n+'AMT');
+      if(cell) cell.removeAttribute('data-amt');
     }
     body.items.forEach((it, i) => {
       const n = i + 1;
@@ -1644,6 +1735,7 @@ function prefillWrite(pack){
       setv('I'+n+'UNIT', it.unit || '');
       setv('I'+n+'PRICE', it.price || '');
       setv('I'+n+'PROJ', it.proj || '');
+      setv('I'+n+'AMT', it.amount || '');
     });
   }
   recalc();
