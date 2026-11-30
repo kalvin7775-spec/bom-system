@@ -4,6 +4,38 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>請購單 MR-2-06-02-B</title>
+<script>
+/* 虛擬辦公室預填：先收下網址片段／opener 訊息，稍後再填表。不送出、不連網。見 docs/pr-prefill.md */
+(function(){
+  var RAW = 'anders_pr_prefill_raw', BAD = 'anders_pr_prefill_bad', MSG = 'anders_pr_prefill_msg';
+  function put(k, v){ try{ sessionStorage.setItem(k, v); }catch(e){} }
+  function clearHash(){
+    try{ history.replaceState(null, '', location.pathname + location.search); }
+    catch(e1){ try{ location.hash = ''; }catch(e2){} }
+  }
+  try{
+    var h = location.hash || '';
+    if(h.indexOf('#prefill=') === 0){
+      var raw = h.slice('#prefill='.length);
+      if(raw && raw.length <= 100000){ window.__andersPrRaw = raw; put(RAW, raw); }
+      else { window.__andersPrRawBad = '1'; put(BAD, '1'); }
+      clearHash();
+    }
+  }catch(e){}
+  window.addEventListener('message', function(ev){
+    var d = ev.data;
+    if(!d || d.type !== 'anders-pr-prefill' || !ev.source || ev.source !== window.opener) return;
+    window.__andersPrQueue = window.__andersPrQueue || [];
+    window.__andersPrQueue.push(d.data);
+    if(window.__andersPrQueue.length > 5) window.__andersPrQueue.shift();
+    try{
+      var s = JSON.stringify(d.data);
+      if(s && s.length <= 50000) put(MSG, s);
+    }catch(err){}
+    try{ window.dispatchEvent(new Event('anders-pr-prefill')); }catch(err){}
+  });
+})();
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 :root{ --line:#000; --ink:#111; --mut:#6b7280; --acc:#1f5fbf; --fill:#f5f8fc; }
@@ -158,7 +190,14 @@ col.n4{width:8%} col.n5{width:9.5%} col.n6{width:11%} col.n7{width:11%}
 #sug .s span{color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #sug .s.on,#sug .s:hover{background:#eaf1fd}
 #sug .s.on span,#sug .s:hover span{color:#3c4858}
-@media print{ .vbanner,.histwrap,#gate,#sug{display:none !important} }
+#prefillBanner{max-width:21cm;margin:14px auto -6px;padding:10px 16px;border-radius:9px;
+  background:#eaf1fd;border:1px solid #c9d9f5;color:#1e3a6e;font-size:13.5px;
+  font-family:-apple-system,"Noto Sans TC","PingFang TC",sans-serif;line-height:1.55;overflow-wrap:anywhere}
+#prefillBanner[hidden]{display:none !important}
+#prefillBanner b{color:#16315f}
+#prefillBanner .notes{margin-top:4px;color:#8a5a00;font-size:12.5px}
+#prefillBanner.bad{background:#fdecec;border-color:#f3c6c6;color:#a62222}
+@media print{ .vbanner,#prefillBanner,.histwrap,#gate,#sug{display:none !important} }
 
 /* ---------- 列印（另存 PDF） ---------- */
 @page{size:A4;margin:1.4cm 1cm}
@@ -207,6 +246,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 </div>
 
 <div class="vbanner" id="vbanner" hidden></div>
+<div id="prefillBanner" hidden role="status"></div>
 
 <div class="sheet" id="sheet">
 
@@ -592,6 +632,9 @@ function clearAll(){
   setv('GM', '陳廷軒'); setv('BUYER', '蘇榆涵'); setv('MGR', '謝嘉元');   /* 簽核預設，可改 */
   recalc();
   if(typeof fillNo === 'function'){ if(!getv('DATE')) setv('DATE', todayDot()); fillNo(); }
+  var pb = document.getElementById('prefillBanner');
+  if(pb) pb.hidden = true;
+  if(typeof prefillConsume === 'function') prefillConsume();
 }
 
 $('logo').src = 'data:image/png;base64,' + LOGO_B64;
@@ -766,6 +809,7 @@ async function doLogin(){
     WHO = ME.name; PW = '';
     LS.set(TKKEY, TOKEN); LS.set(WHOKEY, WHO); LS.set('bom_last_email', email); LS.del(PWKEY);
     closeGate(); paintMe(); await pull();
+    prefillBoot(true);
     toast('已登入：' + ME.name + '（' + ME.roleName + '）');
   }catch(e){
     GATE_BUSY = false; GATE_MSG = '連不上伺服器：' + (e.message || '網路逾時');
@@ -777,7 +821,7 @@ async function doLegacy(){
   if(!PW){ GATE_MSG = '請輸入共用密碼'; GATE_MSG_OK = false; return paintGate(); }
   TOKEN = ''; LS.del(TKKEY); LS.set(PWKEY, PW); LS.set(WHOKEY, WHO);
   closeGate();
-  if(await whoAmI()) await pull();
+  if(await whoAmI()){ await pull(); prefillBoot(true); }
   else openGate('legacy', '共用密碼不正確');
 }
 
@@ -861,6 +905,7 @@ function mapFromRec(rec){
 function setMode(m, no){
   MODE = m; VIEWNO = no || '';
   hideSug();
+  if(typeof hidePrefillBanner === 'function') hidePrefillBanner();
   const view = (m === 'view');
   document.querySelectorAll('#sheet .in').forEach(el => {
     if(view) el.setAttribute('contenteditable', 'false');
@@ -1249,6 +1294,384 @@ loadSample = function(){
   _origLoadSample();
 };
 
+/* ============================================================
+   安德斯虛擬辦公室預填（契約：docs/pr-prefill.md）
+   只填欄位與橫幅。不呼叫 submitPr / postPr，不略過登入，不改單號規則。
+   ============================================================ */
+const PREFILL_KEY = 'anders_pr_prefill_v1';
+const PREFILL_RAW = 'anders_pr_prefill_raw';
+const PREFILL_MSG = 'anders_pr_prefill_msg';
+const PREFILL_BAD = 'anders_pr_prefill_bad';
+const PREFILL_MAX_RAW = 100000;
+const PREFILL_MAX_JSON = 50000;
+const PREFILL_CAPS = {
+  kind:40, requester:40, currency:20, dept:40, tax:20, vendor:80, memo:500, source:120,
+  code:80, name:500, unit:20, proj:80
+};
+const PREFILL_HEADER = [
+  {json:'kind', key:'KIND', label:'請購單別', max:40, pick:false},
+  {json:'requester', key:'USER', label:'請購人員', max:40, pick:true},
+  {json:'currency', key:'CUR', label:'請購幣別', max:20, pick:false},
+  {json:'dept', key:'DEPT', label:'請購部門', max:40, pick:true},
+  {json:'tax', key:'TAX', label:'營業稅率', max:20, pick:false},
+  {json:'vendor', key:'VENDOR', label:'供應廠商', max:80, pick:true},
+  {json:'memo', key:'MEMO', label:'備註', max:500, pick:false}
+];
+
+function prefillSsGet(k){ try{ return sessionStorage.getItem(k) || ''; }catch(e){ return ''; } }
+function prefillSsSet(k, v){ try{ sessionStorage.setItem(k, v); }catch(e){} }
+function prefillSsDel(k){ try{ sessionStorage.removeItem(k); }catch(e){} }
+function prefillHas(obj, k){ return !!obj && Object.prototype.hasOwnProperty.call(obj, k); }
+
+function prefillCleanText(v, max){
+  if(v == null) return {ok:true, text:'', cut:false};
+  if(typeof v !== 'string') return {ok:false};
+  let s = v.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').replace(/[\r\n\t]+/g, ' ').trim();
+  const cut = s.length > max;
+  if(cut) s = s.slice(0, max);
+  return {ok:true, text:s, cut:cut};
+}
+function prefillNum(v){
+  if(v == null || v === '') return {ok:true, text:''};
+  let n;
+  if(typeof v === 'number') n = v;
+  else if(typeof v === 'string'){
+    const t = v.trim().replace(/[,，\s]/g, '');
+    if(!t) return {ok:true, text:''};
+    if(!/^\d+(\.\d+)?$/.test(t)) return {ok:false};
+    n = Number(t);
+  }else return {ok:false};
+  if(!isFinite(n) || n < 0 || n > 1e9) return {ok:false};
+  const rounded = Math.round(n * 10000) / 10000;
+  return {ok:true, text:String(rounded), rounded:Math.abs(rounded - n) > 1e-9};
+}
+function prefillDate(v){
+  const c = prefillCleanText(v, 32);
+  if(!c.ok) return {ok:false};
+  if(!c.text) return {ok:true, text:''};
+  const m = /^(\d{4})[.\-\/](\d{1,2})[.\-\/](\d{1,2})$/.exec(c.text);
+  if(!m) return {ok:false};
+  const y = +m[1], mo = +m[2], d = +m[3];
+  if(mo < 1 || mo > 12 || d < 1 || d > 31) return {ok:false};
+  const dt = new Date(y, mo - 1, d);
+  if(dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return {ok:false};
+  const p = n => (n < 10 ? '0' : '') + n;
+  return {ok:true, text:y + '.' + p(mo) + '.' + p(d)};
+}
+function prefillB64ToJson(raw){
+  if(typeof raw !== 'string' || !raw || raw.length > PREFILL_MAX_RAW)
+    return {ok:false, error:'預填內容長度過大或是空的，沒有帶入'};
+  let s = raw;
+  if(/%[0-9A-Fa-f]{2}/.test(s)){
+    try{ s = decodeURIComponent(s); }
+    catch(e){ return {ok:false, error:'預填編碼無法解讀，沒有帶入'}; }
+  }
+  if(!/^[A-Za-z0-9\-_]+={0,2}$/.test(s))
+    return {ok:false, error:'預填編碼不是 base64url，沒有帶入'};
+  const pad = s.length % 4 === 0 ? '' : '='.repeat(4 - (s.length % 4));
+  const b64 = s.replace(/-/g, '+').replace(/_/g, '/') + pad;
+  let bin;
+  try{ bin = atob(b64); }
+  catch(e){ return {ok:false, error:'預填編碼無法解讀，沒有帶入'}; }
+  if(bin.length > PREFILL_MAX_JSON) return {ok:false, error:'預填內容長度過大，沒有帶入'};
+  const bytes = new Uint8Array(bin.length);
+  for(let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i) & 255;
+  let text;
+  try{ text = new TextDecoder('utf-8', {fatal:true}).decode(bytes); }
+  catch(e){ return {ok:false, error:'預填內容不是 UTF-8，沒有帶入'}; }
+  if(text.length > PREFILL_MAX_JSON) return {ok:false, error:'預填內容長度過大，沒有帶入'};
+  try{ return {ok:true, value:JSON.parse(text)}; }
+  catch(e){ return {ok:false, error:'預填內容不是合法 JSON，沒有帶入'}; }
+}
+function sanitizePrefill(input){
+  if(typeof input === 'string'){
+    try{ input = JSON.parse(input); }
+    catch(e){ return {ok:false, error:'預填內容不是合法 JSON，沒有帶入'}; }
+  }
+  if(!input || typeof input !== 'object' || Array.isArray(input))
+    return {ok:false, error:'預填格式不正確，沒有帶入'};
+  if(input.v !== 1) return {ok:false, error:'預填版本不是 v:1，沒有帶入'};
+  if(prefillHas(input, 'items') && !Array.isArray(input.items))
+    return {ok:false, error:'預填品項格式不正確，沒有帶入'};
+  const notes = [];
+  const body = {v:1};
+  PREFILL_HEADER.forEach(f => {
+    if(!prefillHas(input, f.json)) return;
+    const c = prefillCleanText(input[f.json], f.max);
+    if(!c.ok){ notes.push(f.label + '格式不正確，已留空'); body[f.json] = ''; return; }
+    if(c.cut) notes.push(f.label + '過長，已截斷');
+    body[f.json] = c.text;
+  });
+  if(prefillHas(input, 'date')){
+    const d = prefillDate(input.date);
+    if(!d.ok){ notes.push('請購日期無法辨識，已留空'); body.date = ''; }
+    else body.date = d.text;
+  }
+  if(prefillHas(input, 'source')){
+    const c = prefillCleanText(input.source, PREFILL_CAPS.source);
+    if(!c.ok){ notes.push('來源檔名格式不正確，已略過'); body.source = ''; }
+    else{
+      if(c.cut) notes.push('來源檔名過長，已截斷');
+      body.source = c.text;
+    }
+  }
+  if(prefillHas(input, 'items')){
+    const items = [];
+    const list = input.items;
+    if(list.length > 11) notes.push('品項超過 11 列，只帶入前 11 列');
+    list.slice(0, 11).forEach((it, i) => {
+      const n = i + 1;
+      const row = {code:'', name:'', qty:'', unit:'', price:'', proj:''};
+      if(!it || typeof it !== 'object' || Array.isArray(it)){
+        notes.push('第 ' + n + ' 列格式不正確，已略過');
+        items.push(row);
+        return;
+      }
+      [['code','品號'], ['name','品名規格'], ['unit','單位'], ['proj','專案代號']].forEach(pair => {
+        const k = pair[0];
+        if(!prefillHas(it, k)) return;
+        const c = prefillCleanText(it[k], PREFILL_CAPS[k]);
+        if(!c.ok){ notes.push('第 ' + n + ' 列' + pair[1] + '格式不正確，已留空'); return; }
+        if(c.cut) notes.push('第 ' + n + ' 列' + pair[1] + '過長，已截斷');
+        row[k] = c.text;
+      });
+      [['qty','數量'], ['price','單價']].forEach(pair => {
+        const k = pair[0];
+        if(!prefillHas(it, k)) return;
+        const num = prefillNum(it[k]);
+        if(!num.ok){ notes.push('第 ' + n + ' 列' + pair[1] + '不是有效數字，已留空'); return; }
+        if(num.rounded) notes.push('第 ' + n + ' 列' + pair[1] + '已四捨五入到小數四位');
+        row[k] = num.text;
+      });
+      items.push(row);
+    });
+    body.items = items;
+  }
+  if(notes.length > 12){
+    const extra = notes.length - 11;
+    notes.length = 11;
+    notes.push('另有 ' + extra + ' 則提示已省略');
+  }
+  return {ok:true, body:body, notes:notes};
+}
+function prefillNotesOk(notes){
+  if(!Array.isArray(notes) || notes.length > 12) return false;
+  for(let i = 0; i < notes.length; i++){
+    if(typeof notes[i] !== 'string' || notes[i].length > 200) return false;
+  }
+  return true;
+}
+function prefillMatchOption(list, want){
+  const opts = Array.prototype.slice.call(list.options || []);
+  const w = String(want || '').trim();
+  const fold = s => String(s || '').replace(/\s+/g, '').toLowerCase();
+  const wf = fold(w);
+  let ci = null;
+  for(let i = 0; i < opts.length; i++){
+    const o = opts[i];
+    const vals = [o.value, o.textContent].map(x => String(x || '').trim());
+    if(vals.some(v => v === w)) return o;
+    if(!ci && wf && vals.some(v => fold(v) === wf)) ci = o;
+  }
+  return ci;
+}
+/* 請購人員／部門／廠商：有 select 或 datalist 就對選項，沒有就當自由文字填入 */
+function prefillSetControl(key, value, label, pick){
+  const el = fld(key);
+  const notes = [];
+  if(!el){ notes.push(label + '欄位不存在，未帶入'); return notes; }
+  if(el.tagName === 'SELECT'){
+    const opt = value ? prefillMatchOption(el, value) : null;
+    if(value && opt){ el.value = opt.value; return notes; }
+    let blank = null;
+    for(let i = 0; i < el.options.length; i++){
+      if(el.options[i].value === ''){ blank = el.options[i]; break; }
+    }
+    if(!blank){
+      blank = document.createElement('option');
+      blank.value = '';
+      blank.textContent = '';
+      el.insertBefore(blank, el.firstChild);
+    }
+    el.value = '';
+    if(value) notes.push(label + '「' + value + '」不在選項中，已留空');
+    return notes;
+  }
+  if(value == null || value === ''){ setv(key, ''); return notes; }
+  const listId = el.getAttribute('list');
+  const dl = listId ? document.getElementById(listId) : null;
+  if(pick && dl && dl.tagName === 'DATALIST' && dl.options && dl.options.length){
+    const opt = prefillMatchOption(dl, value);
+    el.textContent = value;
+    if(!opt) notes.push(label + '「' + value + '」不在清單中，已照原文填入');
+    return notes;
+  }
+  el.textContent = value;
+  return notes;
+}
+function prefillSave(body, notes){
+  const pack = {v:1, body:body, notes:notes || []};
+  const prev = window.__andersPrPack;
+  let same = false;
+  try{
+    same = !!(prev && JSON.stringify(prev.body) === JSON.stringify(body)
+      && JSON.stringify(prev.notes) === JSON.stringify(notes || []));
+  }catch(e){ same = false; }
+  window.__andersPrPack = pack;
+  try{ prefillSsSet(PREFILL_KEY, JSON.stringify(pack)); }catch(e){}
+  if(!same) window.__andersPrApplied = false;
+}
+function prefillConsume(){
+  window.__andersPrPack = null;
+  window.__andersPrApplied = false;
+  prefillSsDel(PREFILL_KEY);
+}
+function prefillLoad(){
+  if(window.__andersPrPack && window.__andersPrPack.body) return window.__andersPrPack;
+  const s = prefillSsGet(PREFILL_KEY);
+  if(!s || s.length > PREFILL_MAX_JSON + 8000) return null;
+  let parsed;
+  try{ parsed = JSON.parse(s); }
+  catch(e){ prefillConsume(); return null; }
+  if(!parsed || parsed.v !== 1 || !parsed.body || typeof parsed.body !== 'object' || Array.isArray(parsed.body)){
+    prefillConsume(); return null;
+  }
+  const san = sanitizePrefill(parsed.body);
+  if(!san.ok){ prefillConsume(); return null; }
+  const notes = prefillNotesOk(parsed.notes) ? parsed.notes : san.notes;
+  const pack = {v:1, body:san.body, notes:notes};
+  window.__andersPrPack = pack;
+  return pack;
+}
+function prefillBanner(source, notes, errorMsg){
+  const el = $('prefillBanner');
+  if(!el) return;
+  el.hidden = false;
+  el.classList.toggle('bad', !!errorMsg);
+  while(el.firstChild) el.removeChild(el.firstChild);
+  const line = document.createElement('div');
+  if(errorMsg){
+    line.textContent = errorMsg;
+  }else{
+    line.appendChild(document.createTextNode('已由安德斯虛擬辦公室預填，請檢查後按送出'));
+    if(source){
+      line.appendChild(document.createTextNode('　來源：'));
+      const b = document.createElement('b');
+      b.id = 'prefillSource';
+      b.textContent = source;
+      line.appendChild(b);
+    }
+  }
+  el.appendChild(line);
+  if(notes && notes.length){
+    const n = document.createElement('div');
+    n.className = 'notes';
+    n.textContent = notes.join('；');
+    el.appendChild(n);
+  }
+}
+function hidePrefillBanner(){
+  const el = $('prefillBanner');
+  if(!el) return;
+  el.hidden = true;
+  el.classList.remove('bad');
+}
+function prefillWrite(pack){
+  const body = pack.body || {};
+  const notes = (Array.isArray(pack.notes) ? pack.notes : []).filter(x => typeof x === 'string').slice(0, 12);
+  if(typeof MODE !== 'undefined' && MODE === 'view'){
+    toast('正在檢視已送出的請購單，預填未覆蓋這張單');
+    return false;
+  }
+  PREFILL_HEADER.forEach(f => {
+    if(!prefillHas(body, f.json)) return;
+    prefillSetControl(f.key, body[f.json], f.label, f.pick).forEach(x => notes.push(x));
+  });
+  if(prefillHas(body, 'date')) setv('DATE', body.date || '');
+  if(prefillHas(body, 'items') && Array.isArray(body.items)){
+    for(let n = 1; n <= ROWS; n++){
+      ['CODE','NAME','QTY','UNIT','PRICE','PROJ','AMT'].forEach(k => setv('I'+n+k, ''));
+    }
+    body.items.forEach((it, i) => {
+      const n = i + 1;
+      if(!it || n > ROWS) return;
+      setv('I'+n+'CODE', it.code || '');
+      setv('I'+n+'NAME', it.name || '');
+      setv('I'+n+'QTY', it.qty || '');
+      setv('I'+n+'UNIT', it.unit || '');
+      setv('I'+n+'PRICE', it.price || '');
+      setv('I'+n+'PROJ', it.proj || '');
+    });
+  }
+  recalc();
+  /* 單號仍由既有 fillNo 預覽、送出時後端取號。這裡不呼叫 submitPr / postPr。 */
+  if(typeof ME !== 'undefined' && ME && typeof fillNo === 'function') fillNo();
+  prefillBanner(body.source || '', notes, '');
+  return true;
+}
+function prefillAbsorbRaw(){
+  let raw = window.__andersPrRaw || '';
+  window.__andersPrRaw = '';
+  if(!raw) raw = prefillSsGet(PREFILL_RAW);
+  prefillSsDel(PREFILL_RAW);
+  const badFlag = window.__andersPrRawBad === '1' || prefillSsGet(PREFILL_BAD) === '1';
+  window.__andersPrRawBad = '';
+  prefillSsDel(PREFILL_BAD);
+  if(!raw) return badFlag ? '預填內容是空的或過長，沒有帶入' : '';
+  const dec = prefillB64ToJson(raw);
+  if(!dec.ok){ prefillConsume(); return dec.error; }
+  const san = sanitizePrefill(dec.value);
+  if(!san.ok){ prefillConsume(); return san.error; }
+  prefillSave(san.body, san.notes);
+  return '';
+}
+function prefillAbsorbMsgs(){
+  const queued = (window.__andersPrQueue || []).slice();
+  window.__andersPrQueue = [];
+  const stored = prefillSsGet(PREFILL_MSG);
+  prefillSsDel(PREFILL_MSG);
+  if(stored){
+    try{ queued.push(JSON.parse(stored)); }
+    catch(e){ if(!queued.length) return '預填內容不是合法 JSON，沒有帶入'; }
+  }
+  if(!queued.length) return '';
+  let lastOk = null, lastErr = '';
+  queued.forEach(item => {
+    const san = sanitizePrefill(item);
+    if(san.ok){ lastOk = san; lastErr = ''; }
+    else lastErr = san.error || '預填格式不正確，沒有帶入';
+  });
+  if(lastOk){ prefillSave(lastOk.body, lastOk.notes); return ''; }
+  return lastErr;
+}
+let prefillBusy = false;
+function prefillBoot(consume){
+  if(prefillBusy) return;
+  prefillBusy = true;
+  try{
+    const rawErr = prefillAbsorbRaw();
+    const msgErr = prefillAbsorbMsgs();
+    const pack = prefillLoad();
+    if(!pack){
+      const err = msgErr || rawErr;
+      if(err) prefillBanner('', null, err);
+      return;
+    }
+    if(!window.__andersPrApplied){
+      if(prefillWrite(pack)) window.__andersPrApplied = true;
+    }
+    if(consume && window.__andersPrApplied) prefillConsume();
+  }catch(e){
+    prefillBanner('', null, '預填時發生錯誤，沒有送出');
+  }finally{
+    prefillBusy = false;
+  }
+}
+window.addEventListener('anders-pr-prefill', function(){
+  prefillBoot(typeof ME !== 'undefined' && !!ME);
+});
+
+
 /* ---------- 啟動 ---------- */
 (async function init(){
   const hq = $('hq');
@@ -1266,8 +1689,10 @@ loadSample = function(){
   if(!getv('GM'))    setv('GM', '陳廷軒');
   if(!getv('BUYER')) setv('BUYER', '蘇榆涵');
   if(!getv('MGR'))   setv('MGR', '謝嘉元');
+  prefillBoot(false);                 /* 登入閘門後面也先填好；sessionStorage 留到登入成功 */
   if(!TOKEN && !PW){ openGate('login'); return; }
   if(await whoAmI()) await pull();
+  prefillBoot(!!ME);                  /* 已登入才清掉暫存，避免重整把預填又蓋回來 */
 })();
 </script>
 </body>
