@@ -627,7 +627,10 @@ function todayDot(){
   return d.getFullYear() + '.' + p(d.getMonth()+1) + '.' + p(d.getDate());
 }
 function clearAll(){
-  document.querySelectorAll('#sheet .in').forEach(el => el.textContent = '');
+  document.querySelectorAll('#sheet .in').forEach(el => {
+    el.textContent = '';
+    el.removeAttribute('data-prefill-req');
+  });
   setv('KIND', '一般採購'); setv('CUR', '台幣');      /* 公司預設，可改 */
   setv('GM', '陳廷軒'); setv('BUYER', '蘇榆涵'); setv('MGR', '謝嘉元');   /* 簽核預設，可改 */
   recalc();
@@ -930,18 +933,27 @@ function newForm(){
 }
 
 /* ---------- 送出 ---------- */
-async function submitPr(){
-  if(!ME) return openGate('login', '請先登入才能送出');
-  if(!canWrite()) return denyWrite();
-  if(MODE === 'view') return toast('這是已送出的表單，請先按「回到新表單」');
+async function submitPr(opts){
+  /* opts.auto：已登入的預填自動送出。同一支 postPr、同一套取號；只略過確認視窗。 */
+  const auto = !!(opts && opts.auto);
+  const fail = (msg, kind) => {
+    if(auto) return {ok:false, no:'', error:msg || ''};
+    if(kind === 'login') return openGate('login', msg);
+    if(kind === 'deny') return denyWrite();
+    if(kind === 'alert') return alert(msg);
+    return toast(msg);
+  };
+  if(!ME) return fail('請先登入才能送出', 'login');
+  if(!canWrite()) return fail('目前權限無法送出', 'deny');
+  if(MODE === 'view') return fail('這是已送出的表單，請先按「回到新表單」', 'toast');
   fillNo();
   const rec = buildRec();
-  if(!rec.date) return toast('請填「請購日期」');
-  if(!/^\d{4}\D*\d{1,2}/.test(rec.date)) return toast('請購日期格式要像 2026.10.15，系統要用年月編單號');
-  if(!rec.no)   return toast('還沒讀到雲端的單號資料，請按 ↻ 重新讀取');
-  if(!rec.items.length) return toast('請至少填一項請購品項');
+  if(!rec.date) return fail('請填「請購日期」', 'toast');
+  if(!/^\d{4}\D*\d{1,2}/.test(rec.date)) return fail('請購日期格式要像 2026.10.15，系統要用年月編單號', 'toast');
+  if(!rec.no)   return fail('還沒讀到雲端的單號資料，請按 ↻ 重新讀取', 'toast');
+  if(!rec.items.length) return fail('請至少填一項請購品項', 'toast');
   const bad = rec.items.find(it => !it.code && !it.name);
-  if(bad) return toast('每一列至少要填品號或品名規格');
+  if(bad) return fail('每一列至少要填品號或品名規格', 'toast');
   const s = buildSummary(rec);
   const msg = '確定送出？送出後內容就鎖住不能改。\n\n'
     + '請購單號：' + rec.no + '（自動編號，送出時正式取號）\n'
@@ -949,35 +961,43 @@ async function submitPr(){
     + '請購部門：' + (rec.dept || '（未填）') + '\n'
     + '品項數：' + s.count + ' 項　數量合計：' + (s.tqty || '0') + (s.tunit || '') + '\n'
     + '金額合計(未稅)：NTD$ ' + (s.tamt || '0');
-  if(!confirm(msg)) return;
+  if(!auto && !confirm(msg)) return;
   setNet('save');
   try{
     const d = await apiPost('postPr', null, {rec:rec, summary:s, noAuto:true});
     if(d.error){
       setNet('err');
-      if(d.needLogin) return openGate('login', d.error);
+      if(d.needLogin){
+        if(!auto) return openGate('login', d.error);
+        openGate('login', d.error);
+        return {ok:false, no:'', error:d.error};
+      }
+      if(auto) return {ok:false, no:'', error:d.error};
       return alert('送出失敗：' + d.error);
     }
     setNet('ok');
     await pull(true);
     setv('NO', d.no);
     setMode('view', d.no);
-    if(d.asked && d.asked !== d.no)
+    if(!auto && d.asked && d.asked !== d.no)
       alert('剛好有人先送出了 ' + d.asked + '，這張請購單的單號改為 ' + d.no + '。');
     /* 後端已依請購單價重算料號單位成本：同步到本機的料號清單，並告訴填表人改了哪些 */
     const chg = d.costChanged || [];
     chg.forEach(c => { const it = IDX[String(c.code).toUpperCase()]; if(it) it.cost = c.after === '' ? null : c.after; });
     toast('已送出並存檔：' + d.no + (chg.length ? '，已更新 ' + chg.length + ' 個品號的單位成本' : ''));
-    if(chg.length || (d.costMissing || []).length)
+    if(!auto && (chg.length || (d.costMissing || []).length))
       alert('已送出 ' + d.no + '\n\n' +
         (chg.length ? '料號單位成本已更新（請購單價平均）：\n' + chg.map(c => '・' + c.code + '　' +
           (c.before === '' || c.before === null ? '未設定' : c.before) + ' → ' + c.after +
           '（' + c.n + ' 筆平均）').join('\n') : '') +
         ((d.costMissing || []).length ? '\n\n下列品號不在料號主檔，沒有記入成本：\n' + d.costMissing.join('、') : ''));
-    if(confirm('已送出 ' + d.no + '，要現在下載 Word 嗎？')) exportWord();
+    if(!auto && confirm('已送出 ' + d.no + '，要現在下載 Word 嗎？')) exportWord();
+    if(auto) return {ok:true, no:d.no || '', error:''};
   }catch(e){
     setNet('err');
-    alert('送不出去：' + (e.message || '網路逾時') + '\n請購單沒有存進雲端，確認網路後再試一次。');
+    const why = (e && e.message) || '網路逾時';
+    if(auto) return {ok:false, no:'', error:why};
+    alert('送不出去：' + why + '\n請購單沒有存進雲端，確認網路後再試一次。');
   }
 }
 
@@ -1023,8 +1043,9 @@ function nextNo(ym){
 function fillNo(){
   if(MODE !== 'new') return;
   if(!ME){ setv('NO', ''); return; }
-  /* 請購人：自動帶入登入者名字（已填就不蓋掉） */
-  if(!getv('REQ') && ME.name) setv('REQ', ME.name);
+  /* 請購人：預填指定過就不蓋；否則空白時帶入登入者名字 */
+  const reqEl = fld('REQ');
+  if(!getv('REQ') && ME.name && !(reqEl && reqEl.getAttribute('data-prefill-req'))) setv('REQ', ME.name);
   setv('NO', nextNo(prYm(getv('DATE'))));
 }
 
@@ -1296,21 +1317,24 @@ loadSample = function(){
 
 /* ============================================================
    安德斯虛擬辦公室預填（契約：docs/pr-prefill.md）
-   只填欄位與橫幅。不呼叫 submitPr / postPr，不略過登入，不改單號規則。
+   預設只填欄位。autoSubmit:true 且這個瀏覽器已登入、有編輯權限時，
+   才走既有的 submitPr（同一支 postPr）。不代登入、不改單號規則。
    ============================================================ */
 const PREFILL_KEY = 'anders_pr_prefill_v1';
 const PREFILL_RAW = 'anders_pr_prefill_raw';
 const PREFILL_MSG = 'anders_pr_prefill_msg';
 const PREFILL_BAD = 'anders_pr_prefill_bad';
+const PREFILL_DONE = 'anders_pr_prefill_done';
 const PREFILL_MAX_RAW = 100000;
 const PREFILL_MAX_JSON = 50000;
 const PREFILL_CAPS = {
-  kind:40, requester:40, currency:20, dept:40, tax:20, vendor:80, memo:500, source:120,
+  kind:40, requester:40, req:40, currency:20, dept:40, tax:20, vendor:80, memo:500, source:120,
   code:80, name:500, unit:20, proj:80
 };
 const PREFILL_HEADER = [
   {json:'kind', key:'KIND', label:'請購單別', max:40, pick:false},
   {json:'requester', key:'USER', label:'請購人員', max:40, pick:true},
+  {json:'req', key:'REQ', label:'請購人', max:40, pick:false},
   {json:'currency', key:'CUR', label:'請購幣別', max:20, pick:false},
   {json:'dept', key:'DEPT', label:'請購部門', max:40, pick:true},
   {json:'tax', key:'TAX', label:'營業稅率', max:20, pick:false},
@@ -1402,6 +1426,9 @@ function sanitizePrefill(input){
     if(c.cut) notes.push(f.label + '過長，已截斷');
     body[f.json] = c.text;
   });
+  /* 沒寫 req 時，請購人跟請購人員同一人（例如代理人金剛＝方信堯），不要改成登入者 */
+  if(!prefillHas(body, 'req') && body.requester) body.req = body.requester;
+  if(input.autoSubmit === true) body.autoSubmit = true;
   if(prefillHas(input, 'date')){
     const d = prefillDate(input.date);
     if(!d.ok){ notes.push('請購日期無法辨識，已留空'); body.date = ''; }
@@ -1543,24 +1570,40 @@ function prefillLoad(){
   window.__andersPrPack = pack;
   return pack;
 }
-function prefillBanner(source, notes, errorMsg){
+function prefillBanner(source, notes, errorMsg, extra){
   const el = $('prefillBanner');
   if(!el) return;
+  extra = extra || {};
   el.hidden = false;
   el.classList.toggle('bad', !!errorMsg);
   while(el.firstChild) el.removeChild(el.firstChild);
   const line = document.createElement('div');
+  const addSource = () => {
+    if(!source) return;
+    line.appendChild(document.createTextNode('　來源：'));
+    const b = document.createElement('b');
+    b.id = 'prefillSource';
+    b.textContent = source;
+    line.appendChild(b);
+  };
   if(errorMsg){
     line.textContent = errorMsg;
+  }else if(extra.wait){
+    line.appendChild(document.createTextNode('登入後將自動送出'));
+    addSource();
+  }else if(extra.pending){
+    line.appendChild(document.createTextNode('送出中…'));
+    addSource();
+  }else if(extra.no){
+    line.appendChild(document.createTextNode('已自動送出，請購單號 '));
+    const n = document.createElement('b');
+    n.id = 'prefillNo';
+    n.textContent = extra.no;
+    line.appendChild(n);
+    addSource();
   }else{
     line.appendChild(document.createTextNode('已由安德斯虛擬辦公室預填，請檢查後按送出'));
-    if(source){
-      line.appendChild(document.createTextNode('　來源：'));
-      const b = document.createElement('b');
-      b.id = 'prefillSource';
-      b.textContent = source;
-      line.appendChild(b);
-    }
+    addSource();
   }
   el.appendChild(line);
   if(notes && notes.length){
@@ -1604,10 +1647,83 @@ function prefillWrite(pack){
     });
   }
   recalc();
-  /* 單號仍由既有 fillNo 預覽、送出時後端取號。這裡不呼叫 submitPr / postPr。 */
+  const reqEl = fld('REQ');
+  if(reqEl && prefillHas(body, 'req')) reqEl.setAttribute('data-prefill-req', '1');
+  /* 單號仍由既有 fillNo 預覽、送出時後端取號。 */
   if(typeof ME !== 'undefined' && ME && typeof fillNo === 'function') fillNo();
-  prefillBanner(body.source || '', notes, '');
+  const waiting = body.autoSubmit === true && !(typeof ME !== 'undefined' && ME);
+  prefillBanner(body.source || '', notes, '', waiting ? {wait:true} : null);
   return true;
+}
+function prefillFp(body){
+  const b = body || {};
+  const items = (b.items || []).map(it =>
+    [it.code, it.name, it.qty, it.unit, it.price, it.proj].join('\u001f')).join('\u001e');
+  return [b.kind, b.requester, b.req, b.currency, b.dept, b.tax, b.date, b.vendor, b.memo, b.source, items].join('\u001d');
+}
+function prefillNotify(no, ok, error){
+  const msg = {type:'anders-pr-submitted', no:no || '', ok:!!ok, error:error || ''};
+  try{
+    if(window.opener && !window.opener.closed) window.opener.postMessage(msg, '*');
+  }catch(e){}
+}
+function prefillReadyError(){
+  if(typeof fillNo === 'function') fillNo();
+  const rec = buildRec();
+  if(!rec.date) return '請填「請購日期」';
+  if(!/^\d{4}\D*\d{1,2}/.test(rec.date)) return '請購日期格式要像 2026.10.15，系統要用年月編單號';
+  if(!rec.no) return '還沒讀到雲端的單號資料，請按 ↻ 重新讀取';
+  if(!rec.items.length) return '請至少填一項請購品項';
+  if(rec.items.some(it => !it.code && !it.name)) return '每一列至少要填品號或品名規格';
+  return '';
+}
+let prefillSubmitting = false;
+async function prefillAutoRun(pack){
+  const source = (pack.body && pack.body.source) || '';
+  try{
+    const res = await submitPr({auto:true}) || {ok:false, no:'', error:'送出失敗'};
+    if(res.ok){
+      prefillBanner(source, [], '', {no:res.no});
+      prefillNotify(res.no, true, '');
+      try{ await exportWord(); }catch(e){}
+      try{ printPdf(); }catch(e){}
+    }else{
+      prefillBanner(source, [], res.error || '送出失敗');
+      prefillNotify('', false, res.error || '送出失敗');
+    }
+  }catch(e){
+    const why = (e && e.message) || '送出失敗';
+    prefillBanner(source, [], why);
+    prefillNotify('', false, why);
+  }finally{
+    prefillSubmitting = false;
+  }
+}
+function prefillMaybeAuto(pack){
+  if(!pack || !pack.body || pack.body.autoSubmit !== true) return;
+  const fp = prefillFp(pack.body);
+  if(prefillSsGet(PREFILL_DONE) === fp) return;
+  const source = pack.body.source || '';
+  if(typeof ME === 'undefined' || !ME) return; /* 橫幅已寫「登入後將自動送出」，暫存留著 */
+  if(typeof canWrite !== 'function' || !canWrite()){
+    const why = '目前權限無法自動送出，請用有編輯權限的帳號登入';
+    prefillBanner(source, pack.notes || [], why);
+    prefillNotify('', false, why);
+    return;
+  }
+  const err = prefillReadyError();
+  if(err){
+    prefillBanner(source, [], err);
+    prefillNotify('', false, err);
+    return;
+  }
+  if(prefillSubmitting) return;
+  prefillSubmitting = true;
+  /* 先作記號並清掉暫存，重整才不會再送一次 */
+  prefillSsSet(PREFILL_DONE, fp);
+  prefillConsume();
+  prefillBanner(source, [], '', {pending:true});
+  prefillAutoRun(pack);
 }
 function prefillAbsorbRaw(){
   let raw = window.__andersPrRaw || '';
@@ -1659,6 +1775,10 @@ function prefillBoot(consume){
     }
     if(!window.__andersPrApplied){
       if(prefillWrite(pack)) window.__andersPrApplied = true;
+    }
+    if(pack.body && pack.body.autoSubmit === true){
+      prefillMaybeAuto(pack);
+      return;
     }
     if(consume && window.__andersPrApplied) prefillConsume();
   }catch(e){

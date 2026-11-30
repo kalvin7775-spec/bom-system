@@ -15,7 +15,7 @@
 
 ## 請購單預填
 
-虛擬辦公室可用網址片段 `#prefill=<base64url>`（或由開啟它的視窗 `postMessage`）把 [請購單](form-pr.html) 欄位帶好。人檢查後自己按送出；不會自動送出，也不會跳過登入。契約見 [docs/pr-prefill.md](docs/pr-prefill.md)。
+虛擬辦公室可用網址片段 `#prefill=<base64url>`（或由開啟它的視窗 `postMessage`）把 [請購單](form-pr.html) 欄位帶好。沒有 `autoSubmit` 時由人自己按送出；`autoSubmit: true` 且這個瀏覽器已經登入、有編輯權限時，才走原本的送出。不會代為登入。契約見 [docs/pr-prefill.md](docs/pr-prefill.md)。
 
 ## 技術
 
