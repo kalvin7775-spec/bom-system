@@ -719,6 +719,7 @@ function clearAll(){
   var pb = document.getElementById('prefillBanner');
   if(pb) pb.hidden = true;
   if(typeof prefillConsume === 'function') prefillConsume();
+  if(typeof prefillForgetRef === 'function') prefillForgetRef();
 }
 
 $('logo').src = 'data:image/png;base64,' + LOGO_B64;
@@ -1068,6 +1069,10 @@ async function submitPr(opts){
     await pull(true);
     setv('NO', d.no);
     setMode('view', d.no);
+    /* 手動送出成功：這個分頁若有辦公室預填，把單號與 ref 回給 opener。不改 postPr。 */
+    if(!auto){
+      try{ prefillNotifyManual(d.no); }catch(err){}
+    }
     if(!auto && d.asked && d.asked !== d.no)
       alert('剛好有人先送出了 ' + d.asked + '，這張請購單的單號改為 ' + d.no + '。');
     /* 後端已依請購單價重算料號單位成本：同步到本機的料號清單，並告訴填表人改了哪些 */
@@ -1414,10 +1419,11 @@ const PREFILL_RAW = 'anders_pr_prefill_raw';
 const PREFILL_MSG = 'anders_pr_prefill_msg';
 const PREFILL_BAD = 'anders_pr_prefill_bad';
 const PREFILL_DONE = 'anders_pr_prefill_done';
+const PREFILL_REF = 'anders_pr_prefill_ref';
 const PREFILL_MAX_RAW = 100000;
 const PREFILL_MAX_JSON = 50000;
 const PREFILL_CAPS = {
-  kind:40, requester:40, req:40, currency:20, dept:40, tax:20, vendor:80, memo:500, source:120,
+  kind:40, requester:40, req:40, currency:20, dept:40, tax:20, vendor:80, memo:500, source:120, ref:200,
   code:80, name:500, unit:20, proj:80
 };
 const PREFILL_HEADER = [
@@ -1518,6 +1524,11 @@ function sanitizePrefill(input){
   /* 沒寫 req 時，請購人跟請購人員同一人（例如代理人金剛＝方信堯），不要改成登入者 */
   if(!prefillHas(body, 'req') && body.requester) body.req = body.requester;
   if(input.autoSubmit === true) body.autoSubmit = true;
+  if(prefillHas(input, 'ref')){
+    const c = prefillCleanText(input.ref, PREFILL_CAPS.ref);
+    if(c.ok && /^[A-Za-z0-9._:-]{1,200}$/.test(c.text)) body.ref = c.text;
+    else notes.push('回報識別碼格式不正確，已略過');
+  }
   if(prefillHas(input, 'date')){
     const d = prefillDate(input.date);
     if(!d.ok){ notes.push('請購日期無法辨識，已留空'); body.date = ''; }
@@ -1636,11 +1647,44 @@ function prefillSave(body, notes){
   window.__andersPrPack = pack;
   try{ prefillSsSet(PREFILL_KEY, JSON.stringify(pack)); }catch(e){}
   if(!same) window.__andersPrApplied = false;
+  prefillRememberRef(body && body.ref);
 }
 function prefillConsume(){
   window.__andersPrPack = null;
   window.__andersPrApplied = false;
   prefillSsDel(PREFILL_KEY);
+}
+/* ref 不進表單、不進請購單紀錄。自動送出前會清掉 pack，所以另外記在這個分頁，手動送出還回得去。 */
+function prefillRememberRef(ref){
+  window.__andersPrRef = '';
+  if(typeof ref === 'string' && /^[A-Za-z0-9._:-]{1,200}$/.test(ref)){
+    window.__andersPrRef = ref;
+    prefillSsSet(PREFILL_REF, ref);
+  }else prefillSsDel(PREFILL_REF);
+}
+function prefillForgetRef(){
+  window.__andersPrRef = '';
+  prefillSsDel(PREFILL_REF);
+}
+function prefillRecallRef(){
+  const pack = window.__andersPrPack;
+  const fromPack = (pack && pack.body && pack.body.ref) || '';
+  if(fromPack) return fromPack;
+  if(window.__andersPrRef) return window.__andersPrRef;
+  const s = prefillSsGet(PREFILL_REF);
+  return /^[A-Za-z0-9._:-]{1,200}$/.test(s) ? s : '';
+}
+function prefillHadOffice(){
+  if(window.__andersPrPack && window.__andersPrPack.body) return true;
+  if(window.__andersPrRef) return true;
+  return !!prefillSsGet(PREFILL_REF);
+}
+function prefillNotifyManual(no){
+  if(!prefillHadOffice()) return;
+  prefillNotify(no, true, '', prefillRecallRef());
+}
+function prefillRefNotes(notes){
+  return (Array.isArray(notes) ? notes : []).filter(n => typeof n === 'string' && n.indexOf('回報識別碼') >= 0);
 }
 function prefillLoad(){
   if(window.__andersPrPack && window.__andersPrPack.body) return window.__andersPrPack;
@@ -1657,6 +1701,7 @@ function prefillLoad(){
   const notes = prefillNotesOk(parsed.notes) ? parsed.notes : san.notes;
   const pack = {v:1, body:san.body, notes:notes};
   window.__andersPrPack = pack;
+  prefillRememberRef(san.body && san.body.ref);
   return pack;
 }
 function prefillBanner(source, notes, errorMsg, extra){
@@ -1750,14 +1795,14 @@ function prefillWrite(pack){
 function prefillFp(body){
   const b = body || {};
   const items = (b.items || []).map(it =>
-    [it.code, it.name, it.qty, it.unit, it.price, it.proj].join('\u001f')).join('\u001e');
-  return [b.kind, b.requester, b.req, b.currency, b.dept, b.tax, b.date, b.vendor, b.memo, b.source, items].join('\u001d');
+    [it.code, it.name, it.qty, it.unit, it.price, it.proj, it.amount].join('\u001f')).join('\u001e');
+  return [b.kind, b.requester, b.req, b.currency, b.dept, b.tax, b.date, b.vendor, b.memo, b.source, b.ref, items].join('\u001d');
 }
-function prefillNotify(no, ok, error){
+function prefillNotify(no, ok, error, ref){
+  const r = ref !== undefined ? ref : (window.__andersPrPack && window.__andersPrPack.body && window.__andersPrPack.body.ref) || '';
   const msg = {type:'anders-pr-submitted', no:no || '', ok:!!ok, error:error || ''};
-  try{
-    if(window.opener && !window.opener.closed) window.opener.postMessage(msg, '*');
-  }catch(e){}
+  if(r) msg.ref = r;
+  try{ if(window.opener && !window.opener.closed) window.opener.postMessage(msg, '*'); }catch(e){}
 }
 function prefillReadyError(){
   if(typeof fillNo === 'function') fillNo();
@@ -1770,52 +1815,60 @@ function prefillReadyError(){
   return '';
 }
 let prefillSubmitting = false;
-async function prefillAutoRun(pack){
+async function prefillAutoRun(pack, ref){
   const source = (pack.body && pack.body.source) || '';
+  const r = ref || '';
+  const notes = prefillRefNotes(pack && pack.notes);
   try{
     const res = await submitPr({auto:true}) || {ok:false, no:'', error:'送出失敗'};
     if(res.ok){
-      prefillBanner(source, [], '', {no:res.no});
-      prefillNotify(res.no, true, '');
+      prefillBanner(source, notes, '', {no:res.no});
+      prefillNotify(res.no, true, '', r);
       try{ await exportWord(); }catch(e){}
       try{ printPdf(); }catch(e){}
     }else{
-      prefillBanner(source, [], res.error || '送出失敗');
-      prefillNotify('', false, res.error || '送出失敗');
+      prefillBanner(source, notes, res.error || '送出失敗');
+      prefillNotify('', false, res.error || '送出失敗', r);
     }
   }catch(e){
     const why = (e && e.message) || '送出失敗';
-    prefillBanner(source, [], why);
-    prefillNotify('', false, why);
+    prefillBanner(source, notes, why);
+    prefillNotify('', false, why, r);
   }finally{
     prefillSubmitting = false;
   }
 }
 function prefillMaybeAuto(pack){
   if(!pack || !pack.body || pack.body.autoSubmit !== true) return;
+  const ref = pack.body.ref || '';
   const fp = prefillFp(pack.body);
-  if(prefillSsGet(PREFILL_DONE) === fp) return;
+  if(prefillSsGet(PREFILL_DONE) === fp){
+    /* 這份已經自動送過。人已登入時改回「請檢查後按送出」，不要再寫「登入後將自動送出」。 */
+    if(typeof ME !== 'undefined' && ME)
+      prefillBanner(pack.body.source || '', pack.notes || [], '', null);
+    return;
+  }
   const source = pack.body.source || '';
   if(typeof ME === 'undefined' || !ME) return; /* 橫幅已寫「登入後將自動送出」，暫存留著 */
   if(typeof canWrite !== 'function' || !canWrite()){
     const why = '目前權限無法自動送出，請用有編輯權限的帳號登入';
     prefillBanner(source, pack.notes || [], why);
-    prefillNotify('', false, why);
+    prefillNotify('', false, why, ref);
     return;
   }
   const err = prefillReadyError();
   if(err){
-    prefillBanner(source, [], err);
-    prefillNotify('', false, err);
+    prefillBanner(source, prefillRefNotes(pack.notes), err);
+    prefillNotify('', false, err, ref);
     return;
   }
   if(prefillSubmitting) return;
   prefillSubmitting = true;
-  /* 先作記號並清掉暫存，重整才不會再送一次 */
+  /* 先作記號並清掉暫存，重整才不會再送一次。ref 已存進區域變數，清掉 pack 仍回得去。 */
   prefillSsSet(PREFILL_DONE, fp);
   prefillConsume();
-  prefillBanner(source, [], '', {pending:true});
-  prefillAutoRun(pack);
+  prefillBanner(source, prefillRefNotes(pack.notes), '', {pending:true});
+  prefillAutoRun(pack, ref);
 }
 function prefillAbsorbRaw(){
   let raw = window.__andersPrRaw || '';
