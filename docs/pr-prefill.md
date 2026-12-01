@@ -57,7 +57,7 @@ opened.postMessage({type:'anders-pr-prefill', data: payload}, '*');
 ```
 
 - `v` 必須是數字 `1`。不是就整份拒絕。
-- 不認識的鍵（含 `no`、`amt`，以及單頭的 `amount`）忽略。明細的 `items[].amount` 才會用，見下面。
+- 不認識的鍵（含 `no`、`amt`，以及單頭的 `amount`）忽略。`ref` 已支援，見欄位對照。明細的 `items[].amount` 才會用，見下面。
 - 鍵省略：該欄維持頁面原值（新表單的預設是請購單別「一般採購」、幣別「台幣」、請購日期今天、簽核預設人名）。
 - 鍵在、值是 `""` 或 `null`：該欄清成空白。
 - `items` 省略：明細不動。`items: []`：11 列全部清空。有 `items` 時先清空 11 列再依序填，第 1 列是 `items[0]`。
@@ -76,6 +76,7 @@ opened.postMessage({type:'anders-pr-prefill', data: payload}, '*');
 | `requester` | `USER` | 請購人員 |
 | `req` | `REQ` | 簽核列的請購人。省略時，若 `requester` 有文字就用同一人 |
 | `autoSubmit` | （不進表單欄） | 只有布林值 `true` 才自動送出。省略、`false`、字串 `"true"` 都當手動 |
+| `ref` | （不進表單欄） | 呼叫端回報識別碼，≦1200 字元（上限 200），僅英數與 `._:-`。不顯示、不存檔，只在 `anders-pr-submitted` 原樣回傳；格式不符則忽略並在橫幅註明 |
 | `currency` | `CUR` | 請購幣別 |
 | `dept` | `DEPT` | 請購部門 |
 | `tax` | `TAX` | 營業稅率 |
@@ -136,15 +137,17 @@ opened.postMessage({type:'anders-pr-prefill', data: payload}, '*');
 1. 這個瀏覽器還沒登入：欄位照填，暫存留著，橫幅改成 `登入後將自動送出`（加上來源檔名）。登入成功且有編輯或管理員權限之後才送出。共用密碼是唯讀，不會送出。
 2. 已經登入且 `canWrite()`：預填套上、既有驗證通過之後，呼叫和「送出存檔」同一支 `submitPr`：`apiPost('postPr', null, {rec, summary, noAuto:true})`。確認框略過。單號仍由系統回傳的 `d.no` 為準。
 3. 驗證沒過（沒日期、日期格式不對、還沒讀到雲端單號、沒有品項、某一列沒有品號也沒有品名）：不送出，橫幅寫和手動送出相同的原因，並通知 opener。暫存留著，重整不會偷偷送出。
-4. 每次預填只自動送一次。呼叫 `postPr` 之前先把 `anders_pr_prefill_v1` 清掉，並把這份內容的指紋寫進 `anders_pr_prefill_done`。重整或同一分頁再打開同一份內容，不會再自動送。人仍可按「送出存檔」再送一張。
+4. 每次預填只自動送一次。呼叫 `postPr` 之前先把 `anders_pr_prefill_v1` 清掉，並把這份內容的指紋寫進 `anders_pr_prefill_done`。指紋含表頭欄位、`ref`，以及每一列的品號、品名、數量、單位、單價、專案代號與金額。`ref` 不同就視為另一份。重整或同一分頁再打開同一份內容，不會再自動送，橫幅改回「請檢查後按送出」（不再寫「登入後將自動送出」）。人仍可按「送出存檔」再送一張。
 5. 送出成功後橫幅為 `已自動送出，請購單號 ` 加上系統給的單號。接著呼叫既有的 Word 匯出（會下載），再呼叫既有的列印／PDF（`window.print()`，瀏覽器可能跳出列印對話框）。
 6. 結果用 `postMessage` 回給 `window.opener`（沒有 opener 就略過）：
 
 ```js
-{type:'anders-pr-submitted', no:'PR-2611001', ok:true, error:''}
+{type:'anders-pr-submitted', no:'PR-2611001', ok:true, error:'', ref:'<呼叫端給的 ref>'}
 ```
 
-失敗時 `ok: false`、`no` 為空字串、`error` 是原因。還沒登入、尚未嘗試送出時不發這則訊息。
+失敗時 `ok: false`、`no` 為空字串、`error` 是原因，有 `ref` 時一併帶回。還沒登入、尚未嘗試送出時不發這則訊息。沒有 `ref`（或格式不符被略過）時，訊息不含 `ref` 這個鍵。
+
+人在預填頁按「送出存檔」而且成功時，若這個分頁有來自辦公室的預填，也會送出同一則訊息（帶著當初的 `ref`）。沒有 opener 就略過。
 
 ### 大小與不信任的輸入
 
@@ -158,6 +161,7 @@ opened.postMessage({type:'anders-pr-prefill', data: payload}, '*');
 | `code` / `proj` | 80 字 |
 | `memo` / `name` | 500 字 |
 | `source` | 120 字 |
+| `ref` | 200 字 |
 | `items` | 11 列 |
 | `qty` / `price` / `amount` | 有限數、≥ 0、≤ 1e9，最多四位小數 |
 
@@ -205,7 +209,7 @@ opened.addEventListener('load', () => {
 });
 window.addEventListener('message', (ev) => {
   if (!ev.data || ev.data.type !== 'anders-pr-submitted') return;
-  // ev.data.no、ev.data.ok、ev.data.error
+  // ev.data.no、ev.data.ok、ev.data.error；有 ref 時還有 ev.data.ref
 });
 ```
 
