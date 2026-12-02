@@ -231,12 +231,24 @@ function isMe(u){
   return !!a && a===b;
 }
 
+/* 讀取 30 秒、寫入 90 秒逾時，避免 Apps Script 排隊時畫面一直等（2026-12-02） */
+const OT_READ_ACTIONS={otLoad:1, loadItems:1, me:1, ping:1, listUsers:1};
 async function apiPost(action,payload,extra){
   const body=Object.assign({action:action,payload:payload,token:TOKEN,pw:PW,who:WHO},extra||{});
-  const res=await fetch(API_URL,{method:'POST',
-    headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
-  if(!res.ok) throw new Error('HTTP '+res.status);
-  return await res.json();
+  const ms = OT_READ_ACTIONS[action] ? 30000 : 90000;
+  const ctl = (typeof AbortController!=='undefined') ? new AbortController() : null;
+  const timer = ctl ? setTimeout(()=>ctl.abort(), ms) : null;
+  try{
+    const res=await fetch(API_URL,{method:'POST',signal:ctl?ctl.signal:undefined,
+      headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const txt=await res.text();
+    try{ return JSON.parse(txt); }
+    catch(pe){ throw new Error('伺服器回傳非預期內容（可能忙碌中）'); }
+  }catch(e){
+    if(e && e.name==='AbortError') throw new Error('伺服器超過 '+(ms/1000)+' 秒未回應');
+    throw e;
+  }finally{ if(timer) clearTimeout(timer); }
 }
 function paintMe(){
   const el=$('#meBox'); if(!el) return;
@@ -366,6 +378,8 @@ const PURPOSES = ['客戶工程測試用樣品 (含客戶申請相關法規、�
 const NEXT_LABEL = {'新訂單':'送出排程','製造排程中':'認領開工','製造中':'回報完工','待收貨':'確認收貨結案'};
 
 let OT = {orders:[], people:[], me:null, rev:0, voidNos:[]}, ITEMS = [], ITEM_MAP = {};
+let OT_LAST = 0;                 /* 上次成功向雲端更新的時間 */
+const OT_POLL_MS = 300000;       /* 自動更新間隔：5 分鐘 */
 let FILTER = {st:'open', q:'', mine:false}, CHECKED = new Set(), BUSY = false;
 
 function typeOf(no){ for(const k in TYPES) if(TYPES[k].re.test(no)) return k; return ''; }
@@ -423,8 +437,17 @@ async function loadAll(quiet){
   if(LOADING) return; LOADING=true;
   const sub=$('#hdrSub'); if(OT.me && sub) sub.textContent+='　更新中…';
   try{
-    const d = await apiPost('otLoad',null);
+    /* 手上已有完整資料就把版本號送上去；雲端沒變只回「我是誰」，不重傳整包 */
+    const have = (OT && OT.rev && Array.isArray(OT.orders) && OT.people && OT.people.length) ? OT.rev : null;
+    const d = await apiPost('otLoad',null,{haveRev:have});
     if(d.error){ if(d.needLogin){ ME=null; openGate('login', d.error); } else toast(d.error); return; }
+    OT_LAST = Date.now();
+    if(d.notModified){
+      OT.me = d.me; setMeFrom(d.me);
+      if(!quiet){ renderAll(); openFromHash(); }
+      if(!ITEMS.length || !quiet) loadItems();
+      return;
+    }
     OT = d; setMeFrom(d.me);
     cacheSet(OTC_KEY, {who:d.me&&d.me.name, at:Date.now(), ot:d});
     renderAll();
@@ -882,7 +905,12 @@ async function doImport(){
 /* ---------- 啟動 ---------- */
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>view(b.dataset.v));
 window.addEventListener('hashchange', openFromHash);
-setInterval(()=>{ if(OT.me && !document.hidden && !$('#dlg').open) loadAll(true); }, 90000);
+/* 自動更新：每 5 分鐘一次（原本 90 秒，多人開著會把雲端塞滿），只在分頁看得到時才打；
+   切回分頁時若超過 5 分鐘沒更新就立刻補一次 */
+setInterval(()=>{ if(OT.me && !document.hidden && !$('#dlg').open) loadAll(true); }, OT_POLL_MS);
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden && OT.me && !$('#dlg').open && Date.now()-OT_LAST > OT_POLL_MS) loadAll(true);
+});
 (async function init(){
   if(!TOKEN && !PW){ renderAll(); openGate('login'); return; }
   /* 先用上次的資料把畫面畫出來（同一位使用者才用），再到雲端更新 */
