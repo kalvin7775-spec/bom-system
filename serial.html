@@ -271,17 +271,33 @@ function logout(){
   R=[]; REV=0; renderAll(); openGate('login','已登出');
 }
 
-async function apiPost(action,payload,extra){
-  const body=Object.assign({action:action,payload:payload,token:TOKEN,pw:PW,who:WHO},extra||{});
+/* 連線（2026-12-02）：Google 網頁應用程式偶爾會讓請求卡住、根本沒送到程式，
+   所以讀取改成「短逾時＋自動重送」：每次最多等 12／15／20 秒，共 3 次；
+   寫入（送出、作廢、儲存…）只送一次、等 90 秒，不重送，避免同一張單寫兩次。 */
+const API_RO_ACTIONS_ = {ping:1, me:1, load:1, loadItems:1, loadEcr:1, loadPr:1, loadGr:1, loadShip:1,
+  loadPo:1, loadMfg:1, loadBomLite:1, loadSerial:1, listUsers:1, otLoad:1};
+const API_TRY_MS_ = [12000, 15000, 20000], API_WRITE_MS_ = 90000;
+async function apiPost(action, payload, extra){
+  const body = Object.assign({action:action, payload:payload, token:TOKEN, pw:PW, who:WHO}, extra || {});
+  const isRead = !!API_RO_ACTIONS_[action];
+  const waits = isRead ? API_TRY_MS_ : [API_WRITE_MS_];
   let lastErr;
-  const tries=(action==='saveSerial')?1:2;
-  for(let i=0;i<tries;i++){
+  for(let i = 0; i < waits.length; i++){
+    const ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const timer = ac ? setTimeout(function(){ ac.abort(); }, waits[i]) : null;
     try{
-      const res=await fetch(API_URL,{method:'POST',
-        headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
-      if(!res.ok) throw new Error('HTTP '+res.status);
-      return await res.json();
-    }catch(e){ lastErr=e; if(i+1<tries) await new Promise(r=>setTimeout(r,1200)); }
+      const res = await fetch(API_URL, {method:'POST', signal: ac ? ac.signal : undefined,
+        headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body)});
+      if(!res.ok) throw new Error('HTTP ' + res.status);
+      const txt = await res.text();
+      try{ return JSON.parse(txt); }
+      catch(pe){ throw new Error('雲端回傳非預期內容（Apps Script 可能忙碌中）'); }
+    }catch(e){
+      lastErr = (e && e.name === 'AbortError')
+        ? new Error(isRead ? '雲端連續 ' + (i + 1) + ' 次沒有回應' : '雲端超過 ' + (API_WRITE_MS_ / 1000) + ' 秒未回應')
+        : e;
+      if(i + 1 < waits.length) await new Promise(function(r){ setTimeout(r, 800); });
+    }finally{ if(timer) clearTimeout(timer); }
   }
   throw lastErr;
 }
