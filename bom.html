@@ -267,7 +267,7 @@ let IDX={}, BIDX={};
 /* ---------- 版本檢查：瀏覽器常把舊版 bom.html 暫存住（重新整理也一樣），
    開頁時抓線上最新版比對 BUILD，不同就自動換成新版網址（加 ?v= 讓暫存失效）；
    用一陣子回到這個分頁時，若有新版就在上方提示 ---------- */
-const BUILD='20261118-1240';
+const BUILD='20261202-1800';
 async function bomLatestBuild(){
   try{ const t=await fetch(location.pathname+'?build='+Date.now(),{cache:'no-store'}).then(r=>r.text());
        const m=t.match(/const BUILD='([^']+)'/); return m?m[1]:null; }catch(e){ return null; }
@@ -684,28 +684,33 @@ function paintNet(){
     : `<span class="tag gray">本機模式</span>`;
 }
 /* 只有純讀取的指令才自動重試；寫入（save／領料／作廢…）重試可能造成重複寫入 */
-const API_READONLY={load:1,listUsers:1,me:1,ping:1};
 /* 逾時：讀取 25 秒（Apps Script 冷啟動常要 10～30 秒），寫入 90 秒 */
-const API_TIMEOUT_READ=25000, API_TIMEOUT_WRITE=90000;
-async function apiPost(action,payload,extra){
-  const body=Object.assign({action:action,payload:payload,token:TOKEN,pw:PW,who:WHO},extra||{});
-  const ro=!!API_READONLY[action];
-  const tries = ro ? 2 : 1;
+/* 連線（2026-12-02）：Google 網頁應用程式偶爾會讓請求卡住、根本沒送到程式，
+   所以讀取改成「短逾時＋自動重送」：每次最多等 12／15／20 秒，共 3 次；
+   寫入（送出、作廢、儲存…）只送一次、等 90 秒，不重送，避免同一張單寫兩次。 */
+const API_RO_ACTIONS_ = {ping:1, me:1, load:1, loadItems:1, loadEcr:1, loadPr:1, loadGr:1, loadShip:1,
+  loadPo:1, loadMfg:1, loadBomLite:1, loadSerial:1, listUsers:1, otLoad:1};
+const API_TRY_MS_ = [12000, 15000, 20000], API_WRITE_MS_ = 90000;
+async function apiPost(action, payload, extra){
+  const body = Object.assign({action:action, payload:payload, token:TOKEN, pw:PW, who:WHO}, extra || {});
+  const isRead = !!API_RO_ACTIONS_[action];
+  const waits = isRead ? API_TRY_MS_ : [API_WRITE_MS_];
   let lastErr;
-  for(let i=0;i<tries;i++){
-    const ctl=(typeof AbortController!=='undefined')?new AbortController():null;
-    const timer=ctl?setTimeout(()=>ctl.abort(), ro?API_TIMEOUT_READ:API_TIMEOUT_WRITE):null;
+  for(let i = 0; i < waits.length; i++){
+    const ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const timer = ac ? setTimeout(function(){ ac.abort(); }, waits[i]) : null;
     try{
-      const res=await fetch(API_URL,{method:'POST',signal:ctl?ctl.signal:undefined,
-        headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
-      if(!res.ok) throw new Error('HTTP '+res.status);
-      const txt=await res.text();
+      const res = await fetch(API_URL, {method:'POST', signal: ac ? ac.signal : undefined,
+        headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body)});
+      if(!res.ok) throw new Error('HTTP ' + res.status);
+      const txt = await res.text();
       try{ return JSON.parse(txt); }
-      catch(pe){ throw new Error('雲端回傳非預期內容（Apps Script 可能忙碌或逾時）'); }
+      catch(pe){ throw new Error('雲端回傳非預期內容（Apps Script 可能忙碌中）'); }
     }catch(e){
-      lastErr = (e && e.name==='AbortError')
-        ? new Error('雲端超過 '+Math.round((ro?API_TIMEOUT_READ:API_TIMEOUT_WRITE)/1000)+' 秒未回應') : e;
-      if(i+1<tries) await new Promise(r=>setTimeout(r,1500));
+      lastErr = (e && e.name === 'AbortError')
+        ? new Error(isRead ? '雲端連續 ' + (i + 1) + ' 次沒有回應' : '雲端超過 ' + (API_WRITE_MS_ / 1000) + ' 秒未回應')
+        : e;
+      if(i + 1 < waits.length) await new Promise(function(r){ setTimeout(r, 800); });
     }finally{ if(timer) clearTimeout(timer); }
   }
   throw lastErr;
