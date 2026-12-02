@@ -226,6 +226,16 @@ function fixTimestamps(){
 }
 
 /* ---------- 讀取整份資料 ---------- */
+function loadItemsData_(){
+  return {ok:true, rev:Number(sysGet('rev',0))||0,
+    items: rows('items').map(function(r){
+      return {code:String(r['品號']||'').trim(), name:String(r['品名']||''),
+              spec:String(r['規格']||''), unit:String(r['單位']||''),
+              supplier:String(r['供應商']||''), cost:numOrNull(r['單位成本']),
+              stock:numOrNull(r['庫存數量'])};
+    }).filter(function(x){ return x.code; })};
+}
+
 function readState(){
   const items = rows('items').map(r=>({
     code:String(r['品號']).trim(), name:String(r['品名']||''), spec:String(r['規格']||''),
@@ -2109,16 +2119,109 @@ function out(obj){
     .setMimeType(ContentService.MimeType.JSON);
 }
 
+/* ============================================================
+   讀取快取（2026-12-02）
+   問題：每次 load／loadItems／otLoad 都把整張試算表讀一遍，一次要好幾秒；
+         多人同時開頁面＋訂單頁每 90 秒輪詢，Apps Script 的請求就開始排隊，
+         前端等超過 25 秒便顯示「雲端連線失敗」。
+   做法：把讀出來的結果壓縮後放進 CacheService（20 分鐘），快取鍵帶「世代號」；
+         任何會寫入的指令執行完都換新世代號（doPost 統一處理），舊快取自然失效。
+         有人直接改試算表時，由 onSheetEdit 觸發器換世代號（需執行一次 installCacheTriggers）。
+   ============================================================ */
+const CACHE_TTL   = 1200;      // 秒；最長 21600
+const CACHE_CHUNK = 90000;     // CacheService 單一值上限 100KB，切小一點
+/* 純讀取的指令：執行後不必清快取。不在這張表裡的一律視為可能寫入 */
+const CACHE_READ_ACTIONS = {ping:1, me:1, load:1, loadItems:1, loadEcr:1, loadPr:1, loadGr:1,
+  loadShip:1, loadPo:1, loadMfg:1, loadBomLite:1, loadSerial:1, listUsers:1, otLoad:1, login:1};
+
+function cacheGen_(){
+  const c = CacheService.getScriptCache();
+  let g = c.get('cacheGen');
+  if(!g){ g = String(Date.now()); c.put('cacheGen', g, 21600); }
+  return g;
+}
+/* 換世代號：之後的讀取都會重新從試算表讀 */
+function cacheBust(){
+  try{ CacheService.getScriptCache().put('cacheGen', String(Date.now())+'_'+Math.floor(Math.random()*1e6), 21600); }
+  catch(e){}
+}
+function cacheGetJSON_(key){
+  try{
+    const c = CacheService.getScriptCache();
+    const head = c.get(key);
+    if(!head) return null;
+    const n = Number(head);
+    if(!(n > 0)) return null;
+    const ks = []; for(let i=0;i<n;i++) ks.push(key+'#'+i);
+    const parts = c.getAll(ks);
+    let b64 = '';
+    for(let i=0;i<n;i++){ const v = parts[ks[i]]; if(v == null) return null; b64 += v; }
+    const blob = Utilities.newBlob(Utilities.base64Decode(b64), 'application/x-gzip');
+    return JSON.parse(Utilities.ungzip(blob).getDataAsString('UTF-8'));
+  }catch(e){ return null; }
+}
+function cachePutJSON_(key, obj){
+  try{
+    const gz  = Utilities.gzip(Utilities.newBlob(JSON.stringify(obj), 'application/json'));
+    const b64 = Utilities.base64Encode(gz.getBytes());
+    const n = Math.ceil(b64.length / CACHE_CHUNK);
+    if(n > 80) return;                       /* 太大就不快取，照舊直接讀 */
+    const m = {};
+    for(let i=0;i<n;i++) m[key+'#'+i] = b64.substr(i*CACHE_CHUNK, CACHE_CHUNK);
+    const c = CacheService.getScriptCache();
+    c.putAll(m, CACHE_TTL);
+    c.put(key, String(n), CACHE_TTL);        /* 最後才寫目錄，避免讀到半套 */
+  }catch(e){}
+}
+/* 先找快取，沒有才執行 fn() 讀試算表並存起來 */
+function cachedRead(name, fn){
+  const key = 'c_' + name + '_' + cacheGen_();
+  const hit = cacheGetJSON_(key);
+  if(hit) return hit;
+  const val = fn();
+  cachePutJSON_(key, val);
+  return val;
+}
+/* 有人直接在試算表上修改 → 清快取（installCacheTriggers 會裝成可安裝的 onEdit 觸發器） */
+function onSheetEdit(e){ cacheBust(); }
+function onSheetChange(e){ cacheBust(); }
+/* 每 5 分鐘：快取空了就先讀好，第一位使用者不必等 */
+function warmCacheJob(){
+  cachedRead('state', readState);
+  cachedRead('items', loadItemsData_);
+  cachedRead('ot', otShared_);
+}
+/* 在 Apps Script 編輯器選這個函式按「執行」一次即可（會先刪掉舊的同名觸發器） */
+function installCacheTriggers(){
+  ScriptApp.getProjectTriggers().forEach(function(t){
+    const h = t.getHandlerFunction();
+    if(h === 'onSheetEdit' || h === 'onSheetChange' || h === 'warmCacheJob') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('onSheetEdit').forSpreadsheet(SHEET_ID).onEdit().create();
+  ScriptApp.newTrigger('onSheetChange').forSpreadsheet(SHEET_ID).onChange().create();
+  ScriptApp.newTrigger('warmCacheJob').timeBased().everyMinutes(5).create();
+  cacheBust(); warmCacheJob();
+  return '已安裝：onSheetEdit、onSheetChange、warmCacheJob（每 5 分鐘）';
+}
+
 function doGet(e){
   const p = (e && e.parameter) || {};
   if(p.action === 'ping')
     return out({ok:true, needLogin:true, legacyPw: LEGACY_PW_ENABLED});
   const auth = authOf(p);
   if(auth.error) return out(auth);
-  return out(Object.assign(readState(), {auth:{role:auth.role, name:auth.name, legacy:!!auth.legacy}}));
+  return out(Object.assign(cachedRead('state', readState), {auth:{role:auth.role, name:auth.name, legacy:!!auth.legacy}}));
 }
 
+/* 所有 POST 都先經過這裡：寫入類指令跑完就換快取世代號（不論成功或失敗，寧可多清） */
 function doPost(e){
+  let action = '';
+  try{ action = String(JSON.parse(e.postData.contents).action || ''); }catch(err){}
+  try{ return doPostMain_(e); }
+  finally{ if(!CACHE_READ_ACTIONS[action]) cacheBust(); }
+}
+
+function doPostMain_(e){
   let body = {};
   try{ body = JSON.parse(e.postData.contents); }catch(err){ return out({error:'資料格式錯誤'}); }
   const action = body.action;
@@ -2154,13 +2257,7 @@ function doPost(e){
 
   /* 請購單／其他表單用：只回料號主檔的幾個欄位，比整包 load 輕很多 */
   if(action === 'loadItems')
-    return out({ok:true, rev:Number(sysGet('rev',0))||0,
-      items: rows('items').map(function(r){
-        return {code:String(r['品號']||'').trim(), name:String(r['品名']||''),
-                spec:String(r['規格']||''), unit:String(r['單位']||''),
-                supplier:String(r['供應商']||''), cost:numOrNull(r['單位成本']),
-                stock:numOrNull(r['庫存數量'])};
-      }).filter(function(x){ return x.code; })});
+    return out(cachedRead('items', loadItemsData_));
 
   if(action === 'loadPr')
     return out({ok:true, records:readPr(), reg:readPrReg(), voidNos:prVoidNos(),
@@ -2237,7 +2334,7 @@ function doPost(e){
                   updatedBy:String(sysGet('updatedBy','')),
                   auth:authInfo});
     }
-    return out(Object.assign(readState(), {auth:authInfo}));
+    return out(Object.assign(cachedRead('state', readState), {auth:authInfo}));
   }
 
   if(action === 'save'){
@@ -2333,7 +2430,7 @@ const OT_TYPES = {
 /* ---------- 路由：doPost 收到 ot 開頭的指令都轉來這裡 ---------- */
 function otRoute(action, auth, body){
   const p = body.payload || {};
-  if(action === 'otLoad')     return otLoad(auth);
+  if(action === 'otLoad')     return otLoad(auth, body.haveRev);
   if(action === 'otCreate')   return otCreate(auth, p);
   if(action === 'otEdit')     return otEdit(auth, p);
   if(action === 'otAdvance')  return otAdvance(auth, p);
@@ -2438,13 +2535,23 @@ function otBump(auth, what){
 }
 function otVoidNos(){ return otJSON(sysGet('otVoidNos',''), []); }
 
-function otLoad(auth){
-  const people = otPeople();
-  return {ok:true, orders:otAll(), people:people.map(function(x){
-            return {name:x.name, dept:x.dept, alias:x.alias, role:x.role, admin:x.admin, account:x.account}; }),
-          me:otMe(auth, people), voidNos:otVoidNos(), deptRole:OT_DEPT_ROLE,
+/* 所有人共用的部分（訂單、人員、作廢號…）放快取；「我是誰」每次另外算 */
+function otShared_(){
+  return {orders:otAll(), people:otPeople(), voidNos:otVoidNos(),
           rev:Number(sysGet('otRev',0))||0, updatedAt:fmtTS(sysGet('otAt','')),
           updatedBy:String(sysGet('otBy',''))};
+}
+function otLoad(auth, haveRev){
+  const sh = cachedRead('ot', otShared_);
+  const people = sh.people || [];
+  const me = otMe(auth, people);
+  /* 前端手上的版本跟雲端相同：只回「我是誰」，不必整包重傳 */
+  if(haveRev !== undefined && haveRev !== null && Number(haveRev) === Number(sh.rev) && sh.rev > 0)
+    return {ok:true, notModified:true, rev:sh.rev, updatedAt:sh.updatedAt, updatedBy:sh.updatedBy, me:me};
+  return {ok:true, orders:sh.orders, people:people.map(function(x){
+            return {name:x.name, dept:x.dept, alias:x.alias, role:x.role, admin:x.admin, account:x.account}; }),
+          me:me, voidNos:sh.voidNos, deptRole:OT_DEPT_ROLE,
+          rev:sh.rev, updatedAt:sh.updatedAt, updatedBy:sh.updatedBy};
 }
 
 /* ---------- 單號 ---------- */
