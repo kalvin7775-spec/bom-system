@@ -312,7 +312,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
 <div class="histwrap" id="histWrap">
   <h2>已送出的請購單 <span id="histCount" class="sub" style="font-weight:400"></span></h2>
-  <div class="sub">送出後內容就鎖住不能改；打錯的話請管理員刪掉再重開一張。<br>
+  <div class="sub">送出後內容就鎖住不能改；打錯的話請管理員按「修改內容」更正，或刪掉再重開一張。<br>
     有填品號與單價的品項，送出後會記入該品號的「請購紀錄」，料號單位成本自動改成歷次請購單價的平均；刪除請購單會一併重算。</div>
   <div class="htools">
     <div class="grow"><input type="search" class="hsearch" id="hq" placeholder="搜尋單號 / 部門 / 請購人員 / 品號 / 廠商…"></div>
@@ -776,6 +776,7 @@ function paintMe(){
   }
   const b = $('btnSubmit');
   if(b) b.style.display = (ME && canWrite() && MODE === 'new') ? '' : 'none';
+  if(typeof paintBanner === 'function') paintBanner();
 }
 function logout(){
   TOKEN = ''; PW = ''; ME = null; LS.del(TKKEY); LS.del(PWKEY);
@@ -1020,14 +1021,82 @@ function setMode(m, no){
     if(view) el.setAttribute('contenteditable', 'false');
     else el.setAttribute('contenteditable', el.classList.contains('ro') ? 'false' : 'true');
   });
-  const bn = $('vbanner');
-  bn.hidden = !view;
-  if(view) bn.innerHTML = '正在檢視已送出的請購單 <b>' + esc(VIEWNO) + '</b>　' +
-    '<span style="color:#8a5a00">內容已鎖定，不能修改</span>' +
-    '<button class="btn" onclick="newForm()">回到新表單</button>';
+  if(m === 'edit') recalc();
   paintMe();
 }
+/* 檢視／管理員修改時的提示列（登入身分改變時由 paintMe 重畫） */
+function paintBanner(){
+  const bn = $('vbanner'); if(!bn) return;
+  bn.hidden = (MODE === 'new');
+  if(MODE === 'view') bn.innerHTML = '正在檢視已送出的請購單 <b>' + esc(VIEWNO) + '</b>　' +
+    (isAdmin()
+      ? '<span style="color:#8a5a00">內容已鎖定（管理員可修改）</span>' +
+        '<button class="btn" onclick="startEdit()">修改內容</button>' +
+        '<button class="btn" style="margin-left:8px" onclick="newForm()">回到新表單</button>'
+      : '<span style="color:#8a5a00">內容已鎖定，不能修改</span>' +
+        '<button class="btn" onclick="newForm()">回到新表單</button>');
+  else if(MODE === 'edit') bn.innerHTML = '管理員修改中：<b>' + esc(VIEWNO) + '</b>　' +
+    '<span style="color:#8a5a00">單號不變，按「儲存修改」才會寫回雲端</span>' +
+    '<button class="btn pri" onclick="saveEdit()">儲存修改</button>' +
+    '<button class="btn" style="margin-left:8px" onclick="cancelEdit()">取消</button>';
+}
+/* ---------- 管理員修改已送出的請購單（2026-12-08） ---------- */
+function startEdit(){
+  if(!isAdmin()) return toast('只有管理員可以修改已送出的請購單');
+  if(MODE !== 'view' || !VIEWNO) return;
+  const r = recOf(VIEWNO);
+  if(!r || !(r.data && r.data.no)) return toast('找不到這張請購單的完整資料，請按 ↻ 重新讀取');
+  setMode('edit', VIEWNO);
+  toast('已進入修改模式：' + VIEWNO);
+}
+function cancelEdit(){
+  if(MODE !== 'edit') return;
+  if(!confirm('放棄這次修改？畫面會還原成雲端上的內容。')) return;
+  const no = VIEWNO, r = recOf(no);
+  setMode('view', no);
+  if(r && r.data) applyRec(r.data);
+}
+async function saveEdit(){
+  if(MODE !== 'edit') return;
+  if(!ME) return openGate('login', '請先登入');
+  if(!isAdmin()) return toast('只有管理員可以修改已送出的請購單');
+  const no = VIEWNO;
+  setv('NO', no);
+  const rec = buildRec();
+  rec.no = no;
+  if(!rec.date) return toast('請填「請購日期」');
+  if(!rec.items.length) return toast('請至少填一項請購品項');
+  if(rec.items.find(it => !it.code && !it.name)) return toast('每一列至少要填品號或品名規格');
+  const s = buildSummary(rec);
+  if(!confirm('確定儲存對 ' + no + ' 的修改？\n\n'
+    + '請購日期：' + rec.date + '\n'
+    + '品項數：' + s.count + ' 項　數量合計：' + (s.tqty || '0') + (s.tunit || '') + '\n'
+    + '金額合計(未稅)：' + curMark(rec.cur) + ' ' + (s.tamt || '0') + '\n\n'
+    + '單號不變；有品號的品項會重新計算單位成本。')) return;
+  setNet('save');
+  try{
+    const d = await apiPost('editPr', null, {no:no, rec:rec, summary:s});
+    if(d.error){
+      setNet('err');
+      if(d.needLogin) return openGate('login', d.error);
+      if(/Unknown action|未知|不支援/.test(d.error)) return alert('儲存失敗：雲端後端尚未更新，請先部署新版 Apps Script。\n(' + d.error + ')');
+      return alert('儲存失敗：' + d.error);
+    }
+    setNet('ok');
+    await pull(true);
+    const chg = d.costChanged || [];
+    chg.forEach(c => { const it = IDX[String(c.code).toUpperCase()]; if(it) it.cost = c.after === '' ? null : c.after; });
+    const r = recOf(no);
+    setMode('view', no);
+    if(r && r.data) applyRec(r.data);
+    toast('已儲存修改：' + no + (chg.length ? '，已更新 ' + chg.length + ' 個品號的單位成本' : ''));
+  }catch(e){
+    setNet('err');
+    alert('儲存失敗：' + ((e && e.message) || '網路逾時') + '\n修改沒有存進雲端，畫面內容還在，確認網路後再按一次「儲存修改」。');
+  }
+}
 function newForm(){
+  if(MODE === 'edit' && !confirm('修改還沒儲存，確定放棄並開新表單？')) return;
   if(MODE === 'new'){
     const rec = buildRec();
     if((rec.no || rec.items.length) && !confirm('目前填的內容還沒送出，確定清掉開一張新的？')) return;
@@ -1052,6 +1121,7 @@ async function submitPr(opts){
   if(!ME) return fail('請先登入才能送出', 'login');
   if(!canWrite()) return fail('目前權限無法送出', 'deny');
   if(MODE === 'view') return fail('這是已送出的表單，請先按「回到新表單」', 'toast');
+  if(MODE === 'edit') return fail('正在修改已送出的請購單，請按上方「儲存修改」', 'toast');
   fillNo();
   const rec = buildRec();
   if(!rec.date) return fail('請填「請購日期」', 'toast');
@@ -1422,6 +1492,7 @@ async function delRec(no){
 const _origLoadSample = loadSample;
 loadSample = function(){
   if(MODE === 'view') return toast('這是已送出的表單，請先按「回到新表單」');
+  if(MODE === 'edit') return toast('正在修改已送出的請購單，不能載入範例');
   _origLoadSample();
 };
 
@@ -1772,7 +1843,7 @@ function hidePrefillBanner(){
 function prefillWrite(pack){
   const body = pack.body || {};
   const notes = (Array.isArray(pack.notes) ? pack.notes : []).filter(x => typeof x === 'string').slice(0, 12);
-  if(typeof MODE !== 'undefined' && MODE === 'view'){
+  if(typeof MODE !== 'undefined' && MODE !== 'new'){
     toast('正在檢視已送出的請購單，預填未覆蓋這張單');
     return false;
   }
