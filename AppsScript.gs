@@ -1164,6 +1164,85 @@ function postPr(auth, p){
 }
 
 /* ============================================================
+   管理員修改已送出的請購單（2026-12-08）
+   單號、填表人、建立時間不變；其餘欄位與品項整張以新內容取代。
+   修改前後出現過的品號都重算單位成本；異動紀錄寫「管理員修改請購單」。
+   ============================================================ */
+function editPr(auth, p){
+  if(!isAdmin(auth.role))
+    return {error:'只有管理員可以修改已送出的請購單。', denied:true};
+  const rec = (p && p.rec) || {};
+  const sum = (p && p.summary) || {};
+  const no  = String((p && p.no) || rec.no || '').trim();
+  if(!no) return {error:'沒有指定要修改的單號'};
+  rec.no = no;
+  const items = rec.items || [];
+  if(!items.length) return {error:'請至少填一項請購品項'};
+  if(!String(rec.kind||'').trim()) rec.kind = PR_DEF_KIND;
+  if(!String(rec.cur||'').trim())  rec.cur  = PR_DEF_CUR;
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try{
+    const sh = sheet('pr');
+    const last = sh.getLastRow(), lastC = sh.getLastColumn();
+    if(last < 2) return {error:'「請購單」還沒有任何紀錄'};
+    const head = sh.getRange(1,1,1,lastC).getValues()[0].map(String);
+    const cNo = head.indexOf('請購單號'), cJ = head.indexOf('資料JSON'),
+          cBy = head.indexOf('填表人'), cAt = head.indexOf('建立時間');
+    if(cNo < 0 || cJ < 0) return {error:'「請購單」缺少請購單號或資料JSON欄'};
+    const body = sh.getRange(2,1,last-1,lastC).getValues();
+    const hit = [];
+    body.forEach(function(r,i){ if(String(r[cNo]).trim() === no) hit.push(i); });
+    if(!hit.length) return {error:'找不到單號 '+no+'，可能已經被刪掉了，請按 ↻ 重新讀取'};
+    if(hit.length > 1) return {error:'找到 '+hit.length+' 張 '+no+'，請先在試算表確認'};
+    const old = body[hit[0]], rowNo = hit[0] + 2;
+
+    /* 舊品號：修改後也要重算（可能被拿掉了） */
+    const codes = {};
+    try{ (JSON.parse(String(old[cJ]||'{}')).items||[]).forEach(function(it){
+      const c = String(it.code||'').trim(); if(c) codes[c] = 1; }); }catch(e){}
+    items.forEach(function(it){ const c = String(it.code||'').trim(); if(c) codes[c] = 1; });
+
+    const now = nowTS();
+    rec.editedBy = auth.name || ''; rec.editedAt = now;
+    const dateStr = String(rec.date||'').trim() || fmtDate(old[head.indexOf('請購日期')]);
+    rec.date = dateStr;
+    const val = {
+      '請購單號':no, '請購日期':dateStr, '請購單別':String(rec.kind||''), '請購部門':String(rec.dept||''),
+      '請購人員':String(rec.user||''), '請購幣別':String(rec.cur||''), '營業稅率':String(rec.tax||''),
+      '備註':String(rec.memo||''), '項數':Number(sum.count||items.length)||items.length,
+      '數量合計':String(sum.tqty||''), '單位':String(sum.tunit||''), '金額合計(未稅)':String(sum.tamt||''),
+      '品項摘要':String(sum.brief||''), '總經理':String(rec.gm||''), '採購承辦人':String(rec.buyer||''),
+      '主管':String(rec.mgr||''), '請購人':String(rec.req||''),
+      '資料JSON':JSON.stringify(rec)};
+    const row = old.slice();
+    Object.keys(val).forEach(function(k){ const c = head.indexOf(k); if(c >= 0) row[c] = val[k]; });
+    if(cBy >= 0) row[cBy] = old[cBy];
+    if(cAt >= 0) row[cAt] = old[cAt];
+    ['請購單號','請購日期'].forEach(function(k){
+      const c = head.indexOf(k); if(c >= 0) markTextCol(sh, rowNo, c+1, 1); });
+    sh.getRange(rowNo, 1, 1, lastC).setValues([row]);
+
+    sheet('hist').appendRow([now, '管理員修改請購單 ' + no, 0, 0, 0, 1, 0, auth.name||'']);
+    const rev = (Number(sysGet('prRev',0))||0) + 1;
+    sysSet('prRev', rev); sysSet('prAt', now);
+    sysSet('prBy', (auth.name||'') + '（修改 ' + no + '）');
+    let cost = {changed:[], missing:[]};
+    const list = Object.keys(codes);
+    if(list.length){
+      SpreadsheetApp.flush();
+      cost = prApplyCost(list);
+      prBumpBom(no, '修改請購單', cost, auth.name);
+    }
+    sysFlush();
+    SpreadsheetApp.flush();
+    return {ok:true, no:no, rev:rev, at:now, by:auth.name||'',
+            costChanged:cost.changed, costMissing:cost.missing};
+  } finally { lock.releaseLock(); }
+}
+
+/* ============================================================
    管理用：更改已送出請購單的單號（在 Apps Script 編輯器執行，不需重新部署）
    用法：改下面 prRenameRun() 裡的舊號／新號 → 上方選 prRenameRun → 執行
    會同時改「請購單」表的請購單號欄與資料JSON 裡的單號；
@@ -2265,6 +2344,7 @@ function doPostMain_(e){
                 updatedAt:fmtTS(sysGet('prAt','')), updatedBy:String(sysGet('prBy',''))});
   if(action === 'postPr')     return out(postPr(auth, body));
   if(action === 'voidPr')     return out(voidPr(auth, body));
+  if(action === 'editPr')     return out(editPr(auth, body));
   if(action === 'importPrReg') return out(importPrReg(auth, body));
 
   if(action === 'loadGr')
