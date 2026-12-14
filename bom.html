@@ -267,7 +267,7 @@ let IDX={}, BIDX={};
 /* ---------- 版本檢查：瀏覽器常把舊版 bom.html 暫存住（重新整理也一樣），
    開頁時抓線上最新版比對 BUILD，不同就自動換成新版網址（加 ?v= 讓暫存失效）；
    用一陣子回到這個分頁時，若有新版就在上方提示 ---------- */
-const BUILD='20261202-1800';
+const BUILD='20261214-1700';
 async function bomLatestBuild(){
   try{ const t=await fetch(location.pathname+'?build='+Date.now(),{cache:'no-store'}).then(r=>r.text());
        const m=t.match(/const BUILD='([^']+)'/); return m?m[1]:null; }catch(e){ return null; }
@@ -3786,7 +3786,7 @@ function vMove(){
     ${list.length?`<div class="tblwrap" style="max-height:60vh"><table><thead><tr>
       <th class="nos">單號</th><th class="nos">日期</th><th class="nos">類別</th><th class="nos">倉別</th>
       <th class="nos">異動原因</th><th class="nos num">項數</th><th class="nos">領用人</th>
-      <th class="nos">填表人</th><th class="nos" style="width:210px">操作</th></tr></thead><tbody>
+      <th class="nos">填表人</th><th class="nos" style="width:270px">操作</th></tr></thead><tbody>
       ${list.map(o=>`<tr style="cursor:pointer" onclick="mvToggle('${esc(o.no)}')">
         <td class="mono"><b>${esc(o.no)}</b></td>
         <td class="mut">${esc(dateOnly(o.date))}${hhmm(o.at)?`<br><span class="mini mut">建立 ${esc(hhmm(o.at))}</span>`:''}</td>
@@ -3795,6 +3795,7 @@ function vMove(){
         <td class="num">${o.lines.length}</td><td class="mut">${esc(o.taker)}</td><td class="mut">${esc(o.by)}</td>
         <td onclick="event.stopPropagation()">
           <button class="btn sm" onclick="mvDoc('${esc(o.no)}')">Word</button>
+          <button class="btn sm" onclick="mvEditReason('${esc(o.no)}')" title="修改這張單的異動原因（Word 單會跟著更新）">改原因</button>
           <button class="btn sm" onclick="mvToggle('${esc(o.no)}')">${moveSt.open===o.no?'收合':'明細'}</button>
           ${isAdmin()?`<button class="btn sm danger" onclick="mvDelOrder('${esc(o.no)}')" title="刪除這張單並回沖庫存">刪除</button>`:''}</td></tr>
         ${moveSt.open===o.no?`<tr><td colspan="9" style="background:#fafbfc;padding:10px 14px">
@@ -3836,6 +3837,65 @@ function mvDoc(no){
   docFromOrder({no:h.no,date:h.date,type:h.type,house:h.house,dept:h.dept,reason:h.reason,
     taker:h.taker,by:h.by,memo:h.memo,
     lines:all.map(l=>({code:l.code,name:l.name,qty:l.qty,unit:l.unit,note:l.note}))});
+}
+/* ---------- 修改已送出單據的「異動原因」（2026/12/14，所有人都可以改）----------
+   只改原因，不動庫存；改完 Word 單（mvDoc）會直接用新原因產生。 */
+function mvEditReason(no){
+  const all=(S.moves||[]).filter(m=>m.no===no);
+  if(!all.length) return toast('找不到這張單，請按 ↻ 重新讀取雲端');
+  const h=all[0];
+  dialog(`修改異動原因　${no}`,`
+    <dl class="kv">
+      <dt>類別</dt><dd><b>${esc(h.type)}</b>　${esc(h.house)}　<span class="mini mut">${esc(dateOnly(h.date))}</span></dd>
+      <dt>填表人</dt><dd>${esc(h.by)}${h.taker?`　<span class="mini mut">領用人 ${esc(h.taker)}</span>`:''}</dd>
+      <dt>明細</dt><dd>${all.length} 項</dd>
+      <dt>目前原因</dt><dd>${esc(h.reason)||'<span class="mut">（空白）</span>'}</dd>
+    </dl>
+    <div class="fld" style="margin-top:10px"><label>新的異動原因（會印在 Word 單上）*</label>
+      <input id="mv_new_reason" style="width:100%" maxlength="200" value="${esc(h.reason)}"
+        onkeydown="if(event.key==='Enter'){event.preventDefault();doMvEditReason('${esc(no)}');}"></div>
+    <div class="hint">只會修改這張單的「異動原因」，庫存數量與明細都不會變動。
+      修改紀錄（改前／改後、修改人）會寫進「更新比對」的異動紀錄；之後按 <b>Word</b> 下載的單據就是新的原因。</div>`,
+    `<button class="btn pri" type="button" onclick="doMvEditReason('${esc(no)}')">儲存</button>
+     <button class="btn" value="x">取消</button>`);
+  setTimeout(()=>{ const b=document.getElementById('mv_new_reason'); if(b){ b.focus(); b.select(); } },50);
+}
+async function doMvEditReason(no){
+  const box=document.getElementById('mv_new_reason');
+  const reason=box?box.value.trim():'';
+  if(!reason) return toast('異動原因不能空白（會印在 Word 單的表頭）');
+  const cur=((S.moves||[]).find(m=>m.no===no)||{}).reason||'';
+  if(reason===String(cur).trim()){ closeDlg(); return toast('異動原因沒有變更'); }
+  closeDlg();
+  if(!CLOUD) return toast('本機模式無法修改單據，請使用線上版');
+  setNet('save');
+  try{
+    const d=await apiPost('setOrderReason',null,{no:no,reason:reason});
+    if(d.error){ setNet('err');
+      if(d.needLogin) return openGate('login',d.error);
+      return dialog('改不了',`<p>${esc(d.error)}</p>
+        <div class="hint">異動原因沒有被修改。</div>`); }
+    if(d.rev!=null && Number(d.rev)===Number(REV)+1){
+      (S.moves||[]).forEach(m=>{ if(m.no===no) m.reason=d.reason; });
+      REV=d.rev;
+      if(d.updatedAt){ LASTSYNC=d.updatedAt; S.meta=S.meta||{}; S.meta.updatedAt=d.updatedAt;
+        if(d.updatedBy) S.meta.updatedBy=d.updatedBy; }
+      DIRTY=false; setNet('ok');
+      try{ await DB.set('cache', JSON.parse(JSON.stringify({S:S, REV:REV}))); }catch(e){}
+    } else if(!d.unchanged){ await pull(); }
+    else setNet('ok');
+    renderAll(); go('move');
+    dialog(`異動原因已更新　${no}`,`
+      <dl class="kv">
+        ${d.before!=null?`<dt>改前</dt><dd class="mut">${esc(d.before)}</dd>`:''}
+        <dt>改後</dt><dd><b>${esc(d.reason||reason)}</b></dd>
+      </dl>
+      <div class="hint">庫存沒有變動。需要新版 Word 單可直接按下方按鈕下載。</div>`,
+      `<button class="btn pri" type="button" onclick="closeDlg();mvDoc('${esc(no)}')">下載新版 Word</button>
+       <button class="btn" value="x">知道了</button>`);
+  }catch(e){ setNet('err');
+    dialog('改不了',`<p>連不上雲端：${esc(e.message||'網路逾時')}</p>
+      <div class="hint">異動原因沒有被修改。確認網路後再試一次。</div>`); }
 }
 /* ---------- 刪除已送出的單據（僅管理員）：整張單移除並回沖庫存 ---------- */
 function mvDelOrder(no){
@@ -4272,7 +4332,7 @@ function installWriteGuard(){
 /* 唯讀時把會改資料的按鈕直接藏起來，避免同事白做工 */
 const HIDE_FNS = WRITE_FNS.concat(['newItem']);
 /* 這幾個是唯讀也能用的（只讀不寫），不要被上面的清單藏起來 */
-const KEEP_FNS = ['mvPreviewDoc','mvDoc','mvToggle','exportMoves'];
+const KEEP_FNS = ['mvPreviewDoc','mvDoc','mvToggle','exportMoves','mvEditReason'];
 function applyReadonlyUI(){
   const ro = roMode();
   document.body.classList.toggle('ro', ro);

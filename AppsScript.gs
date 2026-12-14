@@ -766,6 +766,50 @@ function voidOrder(auth, p, opt){
   } finally { if(lock) lock.releaseLock(); }
 }
 
+/* 修改已送出單據的「異動原因」（2026/12/14）：所有登入的帳號都可以改。
+   只改整張單每一列的「異動原因」欄，庫存與其他欄位不動；Word 單由前端依新原因重新產生。
+   改前／改後寫進「異動紀錄」，可查是誰改的。 */
+function setOrderReason(auth, p){
+  const no     = String((p && p.no) || '').trim();
+  const reason = String((p && p.reason) || '').trim();
+  if(!no)     return {error:'沒有指定要修改的單號'};
+  if(!reason) return {error:'異動原因不能空白（會印在 Word 單的表頭）'};
+  if(reason.length > 200) return {error:'異動原因太長（最多 200 字）'};
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try{
+    const msh  = sheet('moves');
+    const last = msh.getLastRow(), lastC = msh.getLastColumn();
+    if(last < 2) return {error:'「庫存異動」還沒有任何紀錄'};
+    const head = msh.getRange(1,1,1,lastC).getValues()[0].map(String);
+    const cNo = head.indexOf('單號'), cWhy = head.indexOf('異動原因');
+    if(cNo<0 || cWhy<0) return {error:'「庫存異動」缺少 單號／異動原因 欄位'};
+    const nos  = msh.getRange(2, cNo+1,  last-1, 1).getValues();
+    const whys = msh.getRange(2, cWhy+1, last-1, 1).getValues();
+    let n = 0, old = '';
+    for(let i=0;i<nos.length;i++){
+      if(String(nos[i][0]).trim() !== no) continue;
+      if(!n) old = String(whys[i][0]||'');
+      whys[i][0] = reason; n++;
+    }
+    if(!n) return {error:'找不到單號 '+no+'，可能已經被刪除，請按 ↻ 重新讀取雲端'};
+    if(old === reason) return {ok:true, no:no, reason:reason, unchanged:true};
+    msh.getRange(2, cWhy+1, last-1, 1).setValues(whys);
+
+    const now = nowTS();
+    sheet('hist').appendRow([now, '修改異動原因 '+no, 0, n, 0, 0, 0, auth.name||'',
+      JSON.stringify({no:no, at:now, by:(auth.name||''), before:old, after:reason, rows:n})]);
+    const rev = (Number(sysGet('rev',0))||0) + 1;
+    sysSet('rev', rev);
+    sysSet('updatedAt', now);
+    sysSet('updatedBy', (auth.name||'') + '（修改異動原因 ' + no + '）');
+    sysFlush();
+    SpreadsheetApp.flush();
+    return {ok:true, no:no, reason:reason, before:old, rows:n, rev:rev,
+            updatedAt:String(sysGet('updatedAt','')), updatedBy:String(sysGet('updatedBy',''))};
+  } finally { lock.releaseLock(); }
+}
+
 /* ============================================================
    文件/工程變更審查表 QA-2-01-01-A（form-ecr.html 使用）
    一張審查表一列；「資料JSON」存完整勾選內容，前端才能原樣還原成 Word。
@@ -2322,6 +2366,7 @@ function doPostMain_(e){
   if(action === 'changePw')   return out(acChangePw(auth, body));
   if(action === 'postOrder')  return out(postOrder(auth, body));
   if(action === 'voidOrder')  return out(voidOrder(auth, body));
+  if(action === 'setOrderReason') return out(setOrderReason(auth, body));
   if(action === 'setStaff')   return out(acSetStaff(auth, body));
   if(action === 'listUsers')  return out(acListUsers(auth));
   if(action === 'setUser')    return out(acSetUser(auth, body));
