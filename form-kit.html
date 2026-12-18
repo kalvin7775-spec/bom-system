@@ -162,7 +162,7 @@ col.k0{width:7%} col.k1{width:39%} col.k2{width:20%} col.k3{width:11%} col.k4{wi
 .items td.seq{font-family:"Times New Roman",serif;font-weight:700;font-size:11pt}
 .items td .in{text-align:center}
 .items td.nm .in{text-align:center}
-.items .stk{display:block;font-size:9.5px;color:#64748b;line-height:1.2;font-family:-apple-system,"Noto Sans TC",sans-serif;white-space:nowrap}
+.items .stk{display:block;font-size:9.5px;color:#64748b;line-height:1.2;font-family:-apple-system,"Noto Sans TC",sans-serif;white-space:normal}
 .items .stk.short{color:var(--warn);font-weight:700}
 .items .rm{position:absolute;left:-26px;top:50%;transform:translateY(-50%);width:20px;height:20px;border-radius:50%;border:1px solid #e5b4ae;
   background:#fff;color:#b3261e;font-size:13px;line-height:17px;cursor:pointer;padding:0;display:none}
@@ -170,6 +170,15 @@ col.k0{width:7%} col.k1{width:39%} col.k2{width:20%} col.k3{width:11%} col.k4{wi
 .locked .items .rm{display:none !important}
 .items tr.short td{background:#fff6f5}
 .items tr.bom td .in.q{background:#eef6ff}
+/* 半成品／成品列：領本料 或 改領下一階（只在畫面上） */
+.items .xpw{display:flex;justify-content:center;flex-wrap:wrap;gap:3px;margin-top:2px;font-family:-apple-system,"Noto Sans TC",sans-serif;font-size:10.5px;line-height:1.5}
+.items .xpw:empty{display:none}
+.items .xpw button{font:inherit;font-size:10.5px;padding:0 7px;border:1px solid #c9d9f5;background:#fff;color:#24509b;border-radius:10px;cursor:pointer;white-space:nowrap}
+.items .xpw button:hover{background:#eaf1fd}
+.items .xpw button.on{background:#24509b;border-color:#24509b;color:#fff;cursor:default}
+.items .xpw .src{color:#5b21b6;white-space:nowrap}
+.items tr.sub td.seq{box-shadow:inset 4px 0 0 #a5b4fc}
+.locked .items .xpw{display:none !important}
 .addrow{margin:6px 0 0;display:flex;gap:8px;flex-wrap:wrap;font-family:-apple-system,"Noto Sans TC",sans-serif}
 .locked .addrow{display:none}
 .sep{margin:16px 0 6px;border-top:2px dashed #555;height:0}
@@ -549,6 +558,37 @@ function nextLevel(b){
   const min = Math.min.apply(null, ls.map(l => Number(l.level) || 1));
   return ls.filter(l => (Number(l.level) || 1) === min);
 }
+/* BOM 平面明細 → 樹（同料號系統 buildTree） */
+function bomTree(b){
+  const root = {children:[]}, stack = [{lv:0, node:root}];
+  ((b && b.lines) || []).forEach(l => {
+    const lv = Math.max(1, Number(l.level) || 1);
+    while(stack.length > 1 && stack[stack.length - 1].lv >= lv) stack.pop();
+    const node = Object.assign({}, l, {level:lv, children:[]});
+    stack[stack.length - 1].node.children.push(node);
+    stack.push({lv:lv, node:node});
+  });
+  return root.children;
+}
+function findNode(nodes, C){
+  for(const n of nodes || []){
+    if(String(n.code || '').trim().toUpperCase() === C) return n;
+    const x = findNode(n.children, C); if(x) return x;
+  }
+  return null;
+}
+/* 某料號（半成品／成品）的下一階：有自己的 BOM 就用那張（同料號系統規則），
+   沒有的話找「生產品名/料號」那張 BOM 裡它底下內嵌的下階。用量＝每 1 個該料號的用量 */
+function kidsOfCode(code){
+  const C = String(code || '').trim().toUpperCase();
+  if(!C) return [];
+  const b = bomOf(C);
+  if(b) return bomTree(b);
+  const pc = String(pcodeOf() || '').toUpperCase(), pb = pc ? bomOf(pc) : null;
+  if(!pb || pc === C) return [];
+  const n = findNode(bomTree(pb), C);
+  return n ? n.children : [];
+}
 
 /* ---------- 建議清單 ---------- */
 const SUG = document.createElement('div'); SUG.id = 'sug'; SUG.hidden = true; document.body.appendChild(SUG);
@@ -743,10 +783,11 @@ function renderRows(){
   let html = '';
   for(let i = 0; i < n; i++){
     const r = ROWS[i] || {};
-    html += '<tr data-i="' + i + '"' + (r.per !== '' && r.per != null ? ' class="bom"' : '') + '>' +
+    const cls = [(r.per !== '' && r.per != null) ? 'bom' : '', r.g ? 'sub' : ''].filter(Boolean).join(' ');
+    html += '<tr data-i="' + i + '"' + (cls ? ' class="' + cls + '"' : '') + '>' +
       '<td class="seq"><button class="rm scr" title="刪除這一列" onclick="delRow(' + i + ')">×</button>' + (i + 1) + '</td>' +
       '<td class="nm"><span class="in" data-f="name">' + esc(r.name || '') + '</span></td>' +
-      '<td><span class="in" data-f="code"' + (i === 0 ? ' data-ph="料號"' : '') + '>' + esc(r.code || '') + '</span></td>' +
+      '<td><span class="in" data-f="code"' + (i === 0 ? ' data-ph="料號"' : '') + '>' + esc(r.code || '') + '</span><span class="xpw scr"></span></td>' +
       '<td><span class="in q" data-f="qty">' + esc(r.qty || '') + '</span><span class="stk scr"></span></td>' +
       '<td><span class="in" data-f="unit">' + esc(r.unit || '') + '</span></td>' +
       '<td><span class="in" data-f="memo">' + esc(r.memo || '') + '</span></td></tr>';
@@ -798,21 +839,75 @@ function collectRows(){
 /* 庫存提示（只在畫面上，不會印出） */
 function paintStock(){
   let short = 0;
+  /* 同一料號出現在多列（例如展開下階後跟直屬料重複）→ 用合計需求判斷庫存 */
+  const tot = {}, cnt = {};
+  ROWS.forEach(r => { const C = String((r && r.code) || '').trim().toUpperCase(); if(C){ tot[C] = (tot[C] || 0) + num(r.qty); cnt[C] = (cnt[C] || 0) + 1; } });
   $('itemBody').querySelectorAll('tr').forEach(tr => {
-    const r = ROWS[Number(tr.dataset.i)] || {}, el = tr.querySelector('.stk');
-    const it = itemOf(r.code);
+    const i = Number(tr.dataset.i), r = ROWS[i] || {}, el = tr.querySelector('.stk');
+    const it = itemOf(r.code), C = String(r.code || '').trim().toUpperCase();
     let bad = false, txt = '';
     if(it && r.code){
-      const need = num(r.qty), have = Number(it.stock) || 0;
+      const need = cnt[C] > 1 ? tot[C] : num(r.qty), have = Number(it.stock) || 0;
       const posted = MODE === 'view' && getv('POSTED') === '是';
-      txt = '庫存 ' + fmtQty(have);
+      txt = '庫存 ' + fmtQty(have) + (cnt[C] > 1 ? '・合計 ' + fmtQty(need) : '');
       if(!posted && need > have){ bad = true; txt += '（不足 ' + fmtQty(need - have) + '）'; }
     }else if(r.code && ITEMS.length){ txt = '主檔無此料號'; bad = true; }
     if(el){ el.textContent = txt; el.classList.toggle('short', bad); }
+    const xp = tr.querySelector('.xpw');
+    if(xp){ const h = xpHtml(i); if(xp.innerHTML !== h) xp.innerHTML = h; }
     tr.classList.toggle('short', bad);
     if(bad) short++;
   });
   SHORT = short; paintHelper();
+}
+
+/* ---------- 半成品／成品列：領本料 ⇄ 改領下一階 ---------- */
+function xpHtml(i){
+  if(MODE === 'view') return '';
+  const r = ROWS[i]; if(!r) return '';
+  let h = '';
+  if(r.g && r.src && ROWS.findIndex(x => x && x.g === r.g) === i){
+    const n = ROWS.filter(x => x && x.g === r.g).length;
+    h += '<span class="src" title="以下 ' + n + ' 列是 ' + esc(r.src.code) + ' 的下一階">↳ ' + esc(r.src.code) + ' 下階 ' + n + ' 項</span>' +
+      '<button type="button" onmousedown="event.preventDefault()" onclick="collapseRow(' + i + ')" title="把這 ' + n + ' 列收回，改領 ' + esc(r.src.code) + ' 本身">改回領本料</button>';
+  }
+  const k = r.code ? kidsOfCode(r.code).length : 0;
+  if(k){
+    h += '<button type="button" class="on" disabled title="目前領 ' + esc(r.code) + ' 本身">領本料</button>' +
+      '<button type="button" onmousedown="event.preventDefault()" onclick="expandRow(' + i + ')" title="不領 ' + esc(r.code) + '，改領它下一階的 ' + k + ' 個料號（數量＝下階用量 × 本列數量）">改領下一階 ' + k + ' 項</button>';
+  }
+  return h;
+}
+function expandRow(i){
+  if(MODE === 'view') return;
+  collectRows();
+  const r = ROWS[i]; if(!r || !r.code) return;
+  const kids = kidsOfCode(r.code);
+  if(!kids.length) return toast(r.code + ' 沒有下一階可以展開');
+  const q = num(r.qty), hasPer = r.per !== '' && r.per != null;
+  const g = 'g' + Date.now().toString(36) + i;
+  const src = Object.assign({}, r);
+  const rows = kids.map(n => {
+    const it = itemOf(n.code), per1 = Number(n.qty) || 0;
+    return {code:it ? it.code : n.code, name:it ? descOf(it) : [n.name, n.spec].filter(Boolean).join(' '),
+      qty:q > 0 ? fmtQty(per1 * q) : '', unit:n.unit || (it && it.unit) || '',
+      memo:r.code + ' 下階', per:hasPer ? Number(r.per) * per1 : '', g:g, src:src};
+  });
+  ROWS.splice.apply(ROWS, [i, 1].concat(rows));
+  renderRows();
+  toast('第 ' + (i + 1) + ' 項 ' + r.code + ' 改領下一階 ' + rows.length + ' 項' + (q > 0 ? '（數量＝用量 × ' + fmtQty(q) + '）' : '，本列沒有數量，請補數量'));
+}
+function collapseRow(i){
+  if(MODE === 'view') return;
+  collectRows();
+  const r = ROWS[i]; if(!r || !r.g || !r.src) return;
+  const g = r.g, at = ROWS.findIndex(x => x && x.g === g);
+  const back = Object.assign({}, r.src);
+  if(back.per !== '' && back.per != null && pqty() > 0) back.qty = fmtQty(Number(back.per) * pqty());
+  ROWS = ROWS.filter(x => !(x && x.g === g));
+  ROWS.splice(at, 0, back);
+  renderRows();
+  toast('已改回領 ' + back.code + ' ×' + (back.qty || '?'));
 }
 
 /* ---------- 生產品名/料號 → BOM 下一階 ---------- */
@@ -899,6 +994,8 @@ function paintHelper(){
     }
     parts.push(s);
   }
+  const semi = ROWS.map((r, i) => (r && r.code && kidsOfCode(r.code).length) ? i + 1 : 0).filter(Boolean);
+  if(semi.length) parts.push('第 ' + semi.join('、') + ' 項是半成品／成品：可在料號下方選「領本料」或「改領下一階」（展開後可再改回）');
   if(short) parts.push('<span class="warnx">⚠ ' + short + ' 項庫存不足或主檔沒有此料號</span>（確認扣帳時仍可扣，庫存會變負數）');
   if(!BOMS.length && ITEMS.length === 0) parts.push('料號／BOM 讀取中…');
   h.innerHTML = parts.join('<br>');
