@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html:not(.auth-ok) body>*:not(#gate):not(#toast){display:none!important}</style>
+<script src="auth-guard.js?v=20261222-1500"></script>
 <title>BOM 管理系統 — 安德斯醫學科技</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -267,7 +269,7 @@ let IDX={}, BIDX={};
 /* ---------- 版本檢查：瀏覽器常把舊版 bom.html 暫存住（重新整理也一樣），
    開頁時抓線上最新版比對 BUILD，不同就自動換成新版網址（加 ?v= 讓暫存失效）；
    用一陣子回到這個分頁時，若有新版就在上方提示 ---------- */
-const BUILD='20261214-1700';
+const BUILD='20261222-1500';
 async function bomLatestBuild(){
   try{ const t=await fetch(location.pathname+'?build='+Date.now(),{cache:'no-store'}).then(r=>r.text());
        const m=t.match(/const BUILD='([^']+)'/); return m?m[1]:null; }catch(e){ return null; }
@@ -689,7 +691,7 @@ function paintNet(){
    所以讀取改成「短逾時＋自動重送」：每次最多等 12／15／20 秒，共 3 次；
    寫入（送出、作廢、儲存…）只送一次、等 90 秒，不重送，避免同一張單寫兩次。 */
 const API_RO_ACTIONS_ = {ping:1, me:1, load:1, loadItems:1, loadEcr:1, loadPr:1, loadGr:1, loadShip:1,
-  loadPo:1, loadMfg:1, loadBomLite:1, loadSerial:1, listUsers:1, otLoad:1};
+  loadPo:1, loadMfg:1, loadBomLite:1, loadSerial:1, listUsers:1, otLoad:1, loadAsset:1};
 const API_TRY_MS_ = [12000, 15000, 20000], API_WRITE_MS_ = 90000;
 async function apiPost(action, payload, extra){
   const body = Object.assign({action:action, payload:payload, token:TOKEN, pw:PW, who:WHO}, extra || {});
@@ -818,10 +820,9 @@ let GATE_TAB='login', GATE_MSG='', GATE_MSG_OK=false, GATE_BUSY=false;
 
 function openGate(tab,msg,ok){
   GATE_TAB = tab||'login'; GATE_MSG = msg||''; GATE_MSG_OK = !!ok;
-  document.getElementById('gate').classList.add('on');
-  paintGate();
+  document.getElementById('gate').classList.add('on'); AnAuth.lock(GATE_MSG); paintGate();
 }
-function closeGate(){
+function closeGate(){ AnAuth.unlock();
   document.getElementById('gate').classList.remove('on');
   GATE_MSG=''; GATE_BUSY=false;
 }
@@ -833,7 +834,6 @@ function paintGate(){
   const tabs = `<div class="gate-tabs">
     <button type="button" class="${GATE_TAB==='login'?'on':''}"  onclick="gateTab('login')">登入</button>
     <button type="button" class="${GATE_TAB==='reg'?'on':''}"    onclick="gateTab('reg')">申請帳號</button>
-    <button type="button" class="${GATE_TAB==='legacy'?'on':''}" onclick="gateTab('legacy')">共用密碼</button>
   </div>`;
   let body;
   if(GATE_TAB==='login'){
@@ -844,7 +844,7 @@ function paintGate(){
         <input id="g_pw" type="password" placeholder="請輸入密碼"></div>
       <button class="btn pri" type="button" style="width:100%;margin-top:6px"
         onclick="doLogin()"${GATE_BUSY?' disabled':''}>${GATE_BUSY?'登入中…':'登入'}</button>
-      <div class="gate-foot">還沒有帳號？請按上方「申請帳號」，填完就能直接使用。</div>`;
+      <div class="gate-foot">還沒有帳號？請按上方「申請帳號」，經管理員核准後即可登入。</div>`;
   }else if(GATE_TAB==='reg'){
     body = `${tabs}${msg}
       <div class="fld"><label>姓名（會記在異動紀錄）</label>
@@ -856,21 +856,9 @@ function paintGate(){
       <div class="fld"><label>確認密碼</label>
         <input id="r_pw2" type="password"></div>
       <button class="btn pri" type="button" style="width:100%;margin-top:6px"
-        onclick="doRegister()"${GATE_BUSY?' disabled':''}>${GATE_BUSY?'建立中…':'建立帳號並登入'}</button>
-      <div class="gate-foot">建立後立即可以使用，預設權限為<b>編輯</b>（可修改料號與 BOM）。
-        管理員可隨時在「使用者管理」頁調整每個帳號的權限。</div>`;
-  }else{
-    body = `${tabs}${msg}
-      <div class="gate-msg" style="background:var(--line2);color:var(--mut);border:1px solid var(--line)">
-        過渡期用的舊共用密碼，登入後<b>只能查看、不能修改</b>資料。建議改用個人帳號。</div>
-      <div class="fld"><label>你的名字</label>
-        <input id="l_who" value="${esc(WHO)}" placeholder="例：謝嘉元"></div>
-      <div class="fld"><label>共用密碼</label>
-        <input id="l_pw" type="password" value="${esc(PW)}" placeholder="請向管理者索取"></div>
-      <button class="btn" type="button" style="width:100%;margin-top:6px"
-        onclick="doLegacy()">以唯讀身分進入</button>
-      <div class="gate-foot">密碼只存在這台電腦的瀏覽器。管理員可在後端把
-        <code>LEGACY_PW_ENABLED</code> 改成 <code>false</code> 停用此入口。</div>`;
+        onclick="doRegister()"${GATE_BUSY?' disabled':''}>${GATE_BUSY?'送出中…':'送出申請'}</button>
+      <div class="gate-foot">送出後需由<b>管理員核准</b>才能登入。
+        管理員請到「帳號與權限」頁核准並設定權限。</div>`;
   }
   document.getElementById('gateBox').innerHTML =
     `<h2>BOM 管理系統</h2><div class="sub">安德斯醫學科技　料號庫存 · BOM · 缺料試算</div>${body}<div class="gate-foot" style="margin-top:12px"><a href="index.html">← 回系統入口</a></div>`;
@@ -879,7 +867,7 @@ function paintGate(){
   setTimeout(()=>{ const t=box.querySelector('#g_pw,#r_name,#l_pw'); (t||first)?.focus(); },60);
   box.querySelectorAll('input').forEach(i=>i.onkeydown=e=>{
     if(e.key==='Enter'){ e.preventDefault();
-      if(GATE_TAB==='login') doLogin(); else if(GATE_TAB==='reg') doRegister(); else doLegacy(); }
+      if(GATE_TAB==='login') doLogin(); else doRegister(); }
   });
 }
 
@@ -927,19 +915,11 @@ async function doRegister(){
   }catch(e){ GATE_BUSY=false; GATE_MSG='連不上伺服器：'+(e.message||'網路逾時'); GATE_MSG_OK=false; paintGate(); }
 }
 
-async function doLegacy(){
-  WHO=document.getElementById('l_who').value.trim();
-  PW=document.getElementById('l_pw').value;
-  if(!PW){ GATE_MSG='請輸入共用密碼'; GATE_MSG_OK=false; return paintGate(); }
-  TOKEN=''; LS.del(TKKEY); LS.set(PWKEY,PW); LS.set(WHOKEY,WHO);
-  closeGate();
-  if(await pull()){ renderAll(); toast('已以唯讀身分進入'); }
-}
 
 function logout(){
   LS.del(TKKEY); LS.del(PWKEY); LS.del(MEKEY);
   TOKEN=''; PW=''; ME=null; AUTHWAIT=false;
-  location.reload();
+  AnAuth.purge().then(()=>location.reload());
 }
 
 /* 修改自己的密碼 */
@@ -4364,11 +4344,12 @@ $('#dlgForm').addEventListener('submit',e=>{});
   installWriteGuard();
   paintMoveBadge();
   if(CLOUD){
+    /* 沒登入：不讀本機快取、不畫任何資料，只留登入畫面 */
+    if(!TOKEN){ AUTHWAIT=false; openGate('login'); return; }
     try{
       const c=await DB.get('cache');
       if(c&&c.S&&c.S.items){ S=c.S; REV=c.REV||0; reindex(); renderAll(); setNet('load'); }
     }catch(e){}
-    if(!TOKEN && !PW){ AUTHWAIT=false; paintNet(); renderAll(); openGate('login'); return; }
     await pull();
     AUTHWAIT=false;              /* 身分確認完才允許顯示「唯讀」 */
     renderAll();

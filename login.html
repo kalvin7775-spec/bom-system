@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>登入 — 安德斯醫學科技</title>
+<script src="auth-guard.js?v=20261222-1500"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef1f5;color:#1c2128;padding:44px 16px;font:14px/1.6 -apple-system,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+.box{max-width:430px;margin:0 auto;background:#fff;border:1px solid #e3e6ea;border-radius:12px;padding:26px 28px}
+h1{margin:0 0 4px;font-size:19px}.sub{color:#6b7480;font-size:13px;margin-bottom:18px}
+.tabs{display:flex;gap:2px;background:#eef0f3;padding:3px;border-radius:8px;margin-bottom:18px}
+.tabs button{flex:1;background:none;border:0;padding:8px;border-radius:6px;cursor:pointer;font:inherit;color:#5b6470}
+.tabs button.on{background:#fff;color:#2b6674;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+label{display:block;font-size:12.5px;color:#5b6470;margin:0 0 12px}
+input{display:block;width:100%;margin-top:4px;padding:9px 11px;border:1px solid #cfd5db;border-radius:7px;font:inherit;color:#1c2128}
+input:focus-visible,button:focus-visible{outline:2px solid #3b7d8c;outline-offset:1px}
+.go{width:100%;margin-top:6px;padding:10px;border:0;border-radius:7px;background:#2b6674;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.go:disabled{opacity:.6}
+.msg{font-size:13px;padding:9px 11px;border-radius:7px;margin-bottom:14px}
+.msg.bad{background:#fdecec;color:#a62222}.msg.ok{background:#e9f7ee;color:#1a6b38}
+.foot{margin-top:16px;padding-top:14px;border-top:1px solid #e3e6ea;color:#6b7480;font-size:12.5px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>安德斯內部系統</h1><div class="sub">請先登入才能查看內容</div>
+  <div class="tabs"><button type="button" id="tL" class="on">登入</button><button type="button" id="tR">申請帳號</button></div>
+  <div class="msg" id="msg" role="status" hidden></div>
+  <form id="fL">
+    <label>Email<input id="email" type="email" autocomplete="username" required></label>
+    <label>密碼<input id="pw" type="password" autocomplete="current-password" required></label>
+    <button class="go">登入</button>
+    <div class="foot">全系統共用同一組帳號。忘記密碼請找管理員重設。</div>
+  </form>
+  <form id="fR" hidden>
+    <label>姓名<input id="rn" autocomplete="name" required></label>
+    <label>Email（登入帳號）<input id="re" type="email" autocomplete="email" required></label>
+    <label>密碼（至少 6 個字元）<input id="rp" type="password" autocomplete="new-password" minlength="6" required></label>
+    <label>確認密碼<input id="rp2" type="password" autocomplete="new-password" required></label>
+    <button class="go">送出申請</button>
+    <div class="foot">送出後需由管理員核准才能登入。</div>
+  </form>
+</div>
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbzjpoGstBAAPfVpHwQ2dfCMtDw3yfVgtYQuLKbUWFO8sGNRu7Pkk8wOaqZguGkQx7PQxg/exec';
+const $ = id => document.getElementById(id), Q = new URLSearchParams(location.search);
+/* 只接受同一層的頁面，避免被導到外部網站 */
+const NEXT = /^[a-z0-9-]+\.html(\?[^#]*)?$/i.test(Q.get('next') || '') && !/^login\.html/i.test(Q.get('next')) ? Q.get('next') : 'index.html';
+function say(t, ok){ $('msg').hidden = !t; $('msg').textContent = t || ''; $('msg').className = 'msg ' + (ok ? 'ok' : 'bad'); }
+function tab(r){ $('fL').hidden = r; $('fR').hidden = !r; $('tL').className = r ? '' : 'on'; $('tR').className = r ? 'on' : ''; }
+async function post(body, form, busy){
+  const b = form.querySelector('.go'), old = b.textContent; b.disabled = true; b.textContent = busy; say('');
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 90000);
+  try{
+    const r = await fetch(API_URL, {method:'POST', signal:ac.signal, headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(body)});
+    return JSON.parse(await r.text());
+  }catch(e){ return {error:'連不上伺服器，請再試一次'}; }
+  finally{ clearTimeout(t); b.disabled = false; b.textContent = old; }
+}
+function enter(d, email){
+  localStorage.setItem('bom_token_v1', d.token); localStorage.setItem('bom_who_v1', d.profile.name || '');
+  localStorage.setItem('bom_last_email', email); location.replace(NEXT);
+}
+$('tL').onclick = () => { say(''); tab(false); }; $('tR').onclick = () => { say(''); tab(true); };
+$('fL').onsubmit = async e => { e.preventDefault();
+  const email = $('email').value.trim();
+  const d = await post({action:'login', email:email, password:$('pw').value}, $('fL'), '登入中…');
+  d.error ? say(d.error) : enter(d, email);
+};
+$('fR').onsubmit = async e => { e.preventDefault();
+  if($('rp').value !== $('rp2').value) return say('兩次輸入的密碼不一致');
+  const email = $('re').value.trim();
+  const d = await post({action:'register', name:$('rn').value.trim(), email:email, password:$('rp').value}, $('fR'), '送出中…');
+  if(d.error) return say(d.error);
+  if(d.token) return enter(d, email);
+  $('email').value = email; $('fR').reset(); tab(false); say(d.message || '申請已送出，請等管理員核准', true);
+};
+if(AnAuth.valid()) location.replace(NEXT);
+else{ $('email').value = localStorage.getItem('bom_last_email') || ''; if(Q.get('msg')) say(Q.get('msg').slice(0, 60)); $($('email').value ? 'pw' : 'email').focus(); }
+</script>
+</body>
+</html>

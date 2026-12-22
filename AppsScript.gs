@@ -16,13 +16,13 @@ const SHEET_ID = '1bHzcmIVyN8fvIsP9YTc0vRXyMoQEKiDOETTV8QemtEk';   // BOM資料�
 
 /* --- 登入系統 --- */
 const ADMIN_EMAIL   = 'kalvin7775@gmail.com';   // 用此 Email 註冊會自動成為管理員
-const DEFAULT_ROLE  = 'editor';                 // 新註冊者的預設權限：editor 可編輯／viewer 只能看
+const DEFAULT_ROLE  = 'editor';                 // 新註冊者「核准後」的權限：editor 可編輯／viewer 只能看
+const DEFAULT_STATUS = 'pending';               // 新註冊者的狀態：pending 需管理員核准才能登入（2026-12-22）
 const TOKEN_SECRET  = 'endosemio-bom-2026-change-me';  // 登入憑證簽章金鑰，建議改成別人猜不到的字串
 const TOKEN_DAYS    = 30;                       // 登入後幾天內免重新輸入密碼
 
-/* --- 過渡期共用密碼：新帳號系統上線後仍可用舊密碼登入，但只有「唯讀」權限 --- */
-const PASSWORD          = 'endosemio2026';      // 舊的共用密碼
-const LEGACY_PW_ENABLED = true;                 // 全部同事都註冊完後，改成 false 即停用
+/* --- 舊共用密碼已於 2026-12-22 停用：所有內容一律要個人帳號登入 --- */
+const LEGACY_PW_ENABLED = false;
 /* ================== */
 
 const SH = {items:'料號主檔', boms:'BOM主檔', lines:'BOM明細', hist:'異動紀錄', sys:'系統',
@@ -2124,10 +2124,6 @@ function authOf(body){
     return {id:String(u['ID']), name:String(u['姓名']||''), email:String(u['Email']||''),
             role:String(u['角色']||'viewer')};
   }
-  /* 過渡期：舊共用密碼 → 唯讀 */
-  if(LEGACY_PW_ENABLED && body && String(body.pw||'') === PASSWORD){
-    return {id:'', name:String(body.who||'共用密碼'), email:'', role:'viewer', legacy:true};
-  }
   return {error:'請先登入', needLogin:true};
 }
 function profileOf(u){
@@ -2136,7 +2132,7 @@ function profileOf(u){
           status:String(u['狀態']||'')};
 }
 
-/* ---------- 註冊（註冊即開通，預設可編輯；ADMIN_EMAIL 自動成為管理員） ---------- */
+/* ---------- 註冊（註冊後待審核，管理員核准才能登入；ADMIN_EMAIL 自動成為管理員） ---------- */
 function acRegister(p){
   const email = String(p.email||'').trim().toLowerCase();
   const name  = String(p.name||'').trim();
@@ -2154,9 +2150,11 @@ function acRegister(p){
     const isBoss = (email === String(ADMIN_EMAIL).toLowerCase()) || first;
     const id = newId();
     sheet('users').appendRow([id, email, name, hashPw(pw, id),
-      isBoss ? 'admin' : DEFAULT_ROLE, 'active',
+      isBoss ? 'admin' : DEFAULT_ROLE, isBoss ? 'active' : DEFAULT_STATUS,
       nowTS(), '', isBoss ? '系統自動設為管理員' : '']);
     SpreadsheetApp.flush();
+    if(!isBoss && DEFAULT_STATUS !== 'active')
+      return {ok:true, pending:true, message:'申請已送出，請通知管理員核准；核准後即可登入'};
     return {ok:true, token: makeToken(id), profile: profileOf(userById(id))};
   } finally { lock.releaseLock(); }
 }
@@ -2255,7 +2253,7 @@ const CACHE_TTL   = 1200;      // 秒；最長 21600
 const CACHE_CHUNK = 90000;     // CacheService 單一值上限 100KB，切小一點
 /* 純讀取的指令：執行後不必清快取。不在這張表裡的一律視為可能寫入 */
 const CACHE_READ_ACTIONS = {ping:1, me:1, load:1, loadItems:1, loadEcr:1, loadPr:1, loadGr:1,
-  loadShip:1, loadPo:1, loadMfg:1, loadBomLite:1, loadSerial:1, listUsers:1, otLoad:1, login:1};
+  loadShip:1, loadPo:1, loadMfg:1, loadBomLite:1, loadSerial:1, listUsers:1, otLoad:1, login:1, loadAsset:1};
 
 function cacheGen_(){
   const c = CacheService.getScriptCache();
@@ -2363,6 +2361,13 @@ function doPostMain_(e){
                                           id:auth.id||'',
                                           token: renewToken(body.token, auth),
                                           roleName: ROLES[auth.role]||'唯讀'});
+  /* 不能放在公開網頁裡的內容（工廠 3D、表單範例），存在編輯器的「內部資源」檔，不上 GitHub */
+  if(action === 'loadAsset'){
+    const nm = String(body.name||'');
+    if(typeof PRIVATE_ASSETS === 'undefined' || !Object.prototype.hasOwnProperty.call(PRIVATE_ASSETS, nm))
+      return out({error:'找不到內部資源：' + nm});
+    return out({ok:true, data: PRIVATE_ASSETS[nm]});
+  }
   if(action === 'changePw')   return out(acChangePw(auth, body));
   if(action === 'postOrder')  return out(postOrder(auth, body));
   if(action === 'voidOrder')  return out(voidOrder(auth, body));

@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html:not(.auth-ok) body>*:not(#gate):not(#toast){display:none!important}</style>
+<script src="auth-guard.js?v=20261222-1500"></script>
 <title>請購單 MR-2-06-02-B</title>
 <script>
 /* 虛擬辦公室預填：先收下網址片段／opener 訊息，稍後再填表。不送出、不連網。見 docs/pr-prefill.md */
@@ -682,25 +684,18 @@ async function exportWordMap(m){
 }
 
 /* ---------- 範例／清空 ---------- */
-const SAMPLE_ITEMS = [
-  ['MM0100026','USB外殼上蓋 白色ABS endosemio字樣','100','PCS','52','信都電子','F-00002'],
-  ['MM0100027','USB外殼下蓋 白色ABS','100','PCS','52','信都電子','F-00002'],
-  ['MM0100061','USB外殼上蓋 無LOGO 白色ABS','100','PCS','52','信都電子','F-00003'],
-  ['MM0100032','USB外殼側蓋 7712C ABS','200','PCS','34','信都電子','F-00002']
-];
-function loadSample(){
+async function loadSample(){
+  const A = await AnAuth.asset(apiPost, 'sample_pr', toast); if(!A) return;
   clearAll();
-  setv('KIND','一般採購'); setv('USER','陳睿豪'); setv('CUR','台幣');
-  setv('DEPT','製造部'); setv('TAX',''); setv('MEMO','');
+  Object.keys(A.fields).forEach(k => setv(k, A.fields[k]));
   setv('DATE', todayDot());
-  setv('GM','陳廷軒'); setv('BUYER','蘇榆涵'); setv('MGR','謝嘉元'); setv('REQ','陳睿豪');
-  SAMPLE_ITEMS.forEach((it, i) => {
+  A.items.forEach((it, i) => {
     const n = i + 1;
     ['CODE','NAME','QTY','UNIT','PRICE','VENDOR','PROJ'].forEach((f, k) => { if(f !== 'VENDOR') setv('I'+n+f, it[k]); });
   });
-  setv('VENDOR', SAMPLE_ITEMS[0][5]);
+  setv('VENDOR', A.items[0][5]);
   recalc(); fillNo();
-  toast('已載入範例（附件 PR-2610001 的內容，單號改用自動編號）');
+  toast('已載入範例（單號改用自動編號）');
 }
 function todayDot(){
   const d = new Date(), p = n => (n < 10 ? '0' : '') + n;
@@ -779,7 +774,7 @@ function paintMe(){
   if(typeof paintBanner === 'function') paintBanner();
 }
 function logout(){
-  TOKEN = ''; PW = ''; ME = null; LS.del(TKKEY); LS.del(PWKEY);
+  AnAuth.purge(); TOKEN = ''; PW = ''; ME = null; LS.del(TKKEY); LS.del(PWKEY);
   RECS = []; renderHist(); paintMe(); openGate('login','已登出');
 }
 
@@ -787,7 +782,7 @@ function logout(){
    所以讀取改成「短逾時＋自動重送」：每次最多等 12／15／20 秒，共 3 次；
    寫入（送出、作廢、儲存…）只送一次、等 90 秒，不重送，避免同一張單寫兩次。 */
 const API_RO_ACTIONS_ = {ping:1, me:1, load:1, loadItems:1, loadEcr:1, loadPr:1, loadGr:1, loadShip:1,
-  loadPo:1, loadMfg:1, loadBomLite:1, loadSerial:1, listUsers:1, otLoad:1};
+  loadPo:1, loadMfg:1, loadBomLite:1, loadSerial:1, listUsers:1, otLoad:1, loadAsset:1};
 const API_TRY_MS_ = [12000, 15000, 20000], API_WRITE_MS_ = 90000;
 async function apiPost(action, payload, extra){
   const body = Object.assign({action:action, payload:payload, token:TOKEN, pw:PW, who:WHO}, extra || {});
@@ -860,15 +855,14 @@ async function pullItems(){
 let GATE_TAB = 'login', GATE_MSG = '', GATE_MSG_OK = false, GATE_BUSY = false;
 function openGate(tab, msg, ok){
   GATE_TAB = tab || 'login'; GATE_MSG = msg || ''; GATE_MSG_OK = !!ok;
-  $('gate').classList.add('on'); paintGate();
+  $('gate').classList.add('on'); AnAuth.lock(GATE_MSG); paintGate();
 }
-function closeGate(){ $('gate').classList.remove('on'); GATE_MSG = ''; GATE_BUSY = false; }
+function closeGate(){ AnAuth.unlock(); $('gate').classList.remove('on'); GATE_MSG = ''; GATE_BUSY = false; }
 function gateTab(t){ GATE_TAB = t; GATE_MSG = ''; paintGate(); }
 function paintGate(){
   const msg = GATE_MSG ? '<div class="gate-msg ' + (GATE_MSG_OK ? 'ok' : 'bad') + '">' + esc(GATE_MSG) + '</div>' : '';
   const tabs = '<div class="gate-tabs">' +
     '<button type="button" class="' + (GATE_TAB === 'login' ? 'on' : '') + '" onclick="gateTab(\'login\')">登入</button>' +
-    '<button type="button" class="' + (GATE_TAB === 'legacy' ? 'on' : '') + '" onclick="gateTab(\'legacy\')">共用密碼</button>' +
     '</div>';
   let body;
   if(GATE_TAB === 'login'){
@@ -879,14 +873,7 @@ function paintGate(){
       '<button class="btn pri" type="button" style="width:100%;margin-top:6px" onclick="doLogin()"' +
         (GATE_BUSY ? ' disabled' : '') + '>' + (GATE_BUSY ? '登入中…' : '登入') + '</button>' +
       '<div class="gate-foot">與 BOM 管理系統共用同一組帳號。還沒有帳號請到' +
-        '<a href="bom.html">料號系統</a>的「申請帳號」建立。</div>';
-  }else{
-    body = tabs + msg +
-      '<div class="gate-msg" style="background:#f0f2f5;color:#6b7280;border:1px solid #e0e4ea">' +
-        '過渡期用的舊共用密碼，登入後<b>只能查看、不能送出</b>請購單。</div>' +
-      '<div class="fld"><label>你的名字</label><input id="l_who" value="' + esc(WHO) + '" placeholder="例：謝嘉元"></div>' +
-      '<div class="fld"><label>共用密碼</label><input id="l_pw" type="password" placeholder="請向管理者索取"></div>' +
-      '<button class="btn" type="button" style="width:100%;margin-top:6px" onclick="doLegacy()">以唯讀身分進入</button>';
+        '<a href="bom.html">料號系統</a>的「申請帳號」建立，經管理員核准後即可登入。</div>';
   }
   $('gateBox').innerHTML =
     '<h2>請購單</h2><div class="sub">安德斯醫學科技　MR-2-06-02-B</div>' + body +
@@ -895,7 +882,7 @@ function paintGate(){
   const box = $('gateBox');
   setTimeout(() => { const t = box.querySelector('#g_pw,#l_pw'); if(t) t.focus(); }, 60);
   box.querySelectorAll('input').forEach(i => i.onkeydown = e => {
-    if(e.key === 'Enter'){ e.preventDefault(); GATE_TAB === 'login' ? doLogin() : doLegacy(); }
+    if(e.key === 'Enter'){ e.preventDefault(); doLogin(); }
   });
 }
 async function doLogin(){
@@ -917,14 +904,6 @@ async function doLogin(){
     GATE_BUSY = false; GATE_MSG = '連不上伺服器：' + (e.message || '網路逾時');
     GATE_MSG_OK = false; paintGate();
   }
-}
-async function doLegacy(){
-  WHO = $('l_who').value.trim(); PW = $('l_pw').value;
-  if(!PW){ GATE_MSG = '請輸入共用密碼'; GATE_MSG_OK = false; return paintGate(); }
-  TOKEN = ''; LS.del(TKKEY); LS.set(PWKEY, PW); LS.set(WHOKEY, WHO);
-  closeGate();
-  if(await whoAmI()){ await pull(); prefillBoot(true); }
-  else openGate('legacy', '共用密碼不正確');
 }
 
 /* ============================================================
