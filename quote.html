@@ -6,7 +6,7 @@
 <style>html:not(.auth-ok) body{display:none!important}</style>
 <script src="auth-guard.js?v=20261224-1500" data-mode="portal"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
-<title>報價單與訂單確認書 — 安德斯醫學科技</title>
+<title>報價與訂單 — 安德斯醫學科技</title>
 <link rel="icon" href="data:image/png;base64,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">
 <style>
 :root{
@@ -178,8 +178,8 @@ nav button .n{color:var(--mut);font-weight:400}
 .key{display:inline-block;width:13px;height:13px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1px solid #d6e4fb;background:#f0f6ff}
 .key.y{background:#fff4cc;border-color:#ecd58a}
 .of{width:1010px;padding:26px 30px 28px}
-.of .hd3 td{border:1px solid #333;padding:5px 8px;font-size:12.5px;text-align:center}
-.of .hd3{border-collapse:collapse} .of .hd3 .ttl{font-size:22px;font-weight:700;letter-spacing:2px}
+.of .hd3 td,.sf .hd3 td{border:1px solid #333;padding:5px 8px;font-size:12.5px;text-align:center}
+.of .hd3,.sf .hd3{border-collapse:collapse} .of .hd3 .ttl,.sf .hd3 .ttl{font-size:22px;font-weight:700;letter-spacing:2px}
 .of tbody tr:hover{background:none}
 .ohead{text-align:center;margin:12px 0 10px;font-size:13px;line-height:1.65;color:#333} .ohead b{font-size:17px;color:#000}
 .ot{border-collapse:collapse;table-layout:fixed;margin-bottom:16px}
@@ -191,8 +191,9 @@ nav button .n{color:var(--mut);font-weight:400}
 .of input[data-need].need{background:#fff4cc;border-color:#ecd58a}
 .of td.needbox{background:#fff4cc}
 .opt{display:inline-flex;gap:5px;align-items:center;margin-right:16px;cursor:pointer;line-height:1.9}
+.sf{width:940px} .sf .hd3{margin-bottom:4px} .ckl{padding:2px 6px;border-radius:5px;margin:-2px 0 2px -6px} .ckl.needbox{background:#fff4cc} .ckl .opt{margin-right:14px} .sf input[readonly]{background:var(--line2);border-color:var(--line)} .sf input.need{background:#fff4cc!important;border-color:#ecd58a!important} .sf select{border:1px solid #d6e4fb;background:#f0f6ff;border-radius:4px}
 .reg{display:grid;grid-template-columns:auto minmax(0,1fr) auto 150px;gap:8px;align-items:center} .reg span{white-space:nowrap}
-.sheet .xR{border-right:1.2px solid #000} .sheet .xB{border-bottom:1.2px solid #000} .sheet .xL{border-left:1.2px solid #000} .sheet .xT{border-top:1.2px solid #000}
+.sheet .ts{font:700 22px/1.2 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:#2f5597} .sheet .xR{border-right:1.2px solid #000} .sheet .xB{border-bottom:1.2px solid #000} .sheet .xL{border-left:1.2px solid #000} .sheet .xT{border-top:1.2px solid #000}
 .sheet .ot{font:700 22px/1.2 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;background:none;padding:1px 3px} .sheet .cn{font-size:18.5px;font-weight:700} .sheet .ad{font-size:15.5px}
 .sheet.od td{padding:1px 4px} .sheet.od td.c{padding:1px 2px} .sheet img.ck{display:inline-block;margin:0;vertical-align:-2.5px}
 @media(max-width:720px){ main{padding:12px} .f3,.f2{grid-template-columns:1fr} .inner{grid-template-columns:1fr 1fr} .bar0{position:static} }
@@ -205,6 +206,7 @@ nav button .n{color:var(--mut);font-weight:400}
   <nav>
     <button data-v="form" class="on">填寫報價單</button>
     <button data-v="hist">報價紀錄</button>
+    <button data-v="sale">銷售確認單</button>
     <button data-v="order">訂單確認書</button>
     <button data-v="spec">規格庫</button>
   </nav>
@@ -217,6 +219,7 @@ nav button .n{color:var(--mut);font-weight:400}
   <div id="app">
     <div class="view on" id="p-form"><div class="card"><div class="empty">讀取客戶與規格資料中…</div></div></div>
     <div class="view" id="p-hist"></div>
+    <div class="view" id="p-sale"><div id="a-list"></div><div id="a-form" hidden></div></div>
     <div class="view" id="p-order"><div id="o-list"></div><div id="o-form" hidden></div></div>
     <div class="view" id="p-spec"></div>
   </div>
@@ -245,7 +248,7 @@ const VALID_DAYS=14;                              /* 報價有效期預設兩星
 const CODE_RE=/^[A-Z]{2,4}\d{3,5}$/;
 
 /* 客戶、報價、銀行帳號與印章都不存在瀏覽器裡：每次開頁向雲端讀，沒有權限的人後端不會給 */
-let D={customers:[],quotes:[],confirms:[],records:[],specs:[],cfg:{},reserved:{},orders:{},usedNos:[],me:{}}, READY=false, BUSY=false;
+let D={customers:[],quotes:[],confirms:[],sales:[],records:[],specs:[],cfg:{},reserved:{},orders:{},usedNos:[],me:{}}, READY=false, BUSY=false;
 let F=null, HQ='', HYM='', OPEN='', SQ='', SCAT='', DIRTY=false, PICK=null, SF=null;
 
 function toast(m,ms){ const t=$('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove('on'),ms||2800); }
@@ -275,19 +278,19 @@ async function load(manual){
       if(d.noSales||d.denied){ READY=false; $('lock').hidden=false; $('app').hidden=true; return; }
       throw new Error(/未知的指令/.test(d.error)?'後端還沒更新，請稍後再試':d.error);
     }
-    const first=!READY; D=Object.assign({confirms:[],records:[]},d); READY=true; $('app').hidden=false; $('lock').hidden=true;
+    const first=!READY; D=Object.assign({confirms:[],sales:[],records:[]},d); READY=true; $('app').hidden=false; $('lock').hidden=true;
     $('net').innerHTML='<span class="tag ok">已同步</span>';
     lists(); if(first){ F=blank(); start(); } else if(F&&!F.id0&&!DIRTY) F.no=nextNo(F.q.date);
-    if(first||!DIRTY) paintForm(); vHist(); vSpec(); if(first){ if(!OF) paintOrder(); } else syncOrder(); if(manual) toast('已重新讀取');
+    if(first||!DIRTY) paintForm(); vHist(); vSpec(); if(first){ if(!OF) paintOrder(); if(!AF) paintSale(); } else { syncOrder(); syncSale(); } if(manual) toast('已重新讀取');
   }catch(e){ if(e&&e.stop) return;
     $('net').innerHTML='<span class="tag bad">讀取失敗</span>';
     if(!READY) $('p-form').innerHTML='<div class="card"><div class="empty">'+esc(e.message)+'<br><br><button class="btn pri" data-act="reload">再試一次</button></div></div>';
     else toast(e.message); }
 }
-/* 從別頁帶參數進來：?cust=客戶ID 開新單；?id=報價ID 看歷史；?order=ID 看或開立訂單確認書；#spec、#hist、#order 開分頁 */
+/* 從別頁帶參數進來：?cust=客戶ID 開新單；?id=報價ID 看歷史；?order=ID 看或開立訂單確認書；?sale=ID 看或開立銷售確認單；#spec、#hist、#sale、#order 開分頁 */
 function start(){
-  const u=new URLSearchParams(location.search), c=D.customers.find(x=>x.id===u.get('cust')), q=D.quotes.find(x=>x.id===u.get('id')), o=u.get('order');
-  if(c) useCust(c); if(o&&confirmOf(o)){ OOPEN=o; OQ=confirmOf(o).no; go('order'); } else if(o&&recOf(o)&&D.me.write) toOrder(o); else if(q){ OPEN=q.id; HQ=q.no; go('hist'); } else if(location.hash==='#order') go('order'); else if(location.hash==='#spec') go('spec'); else if(location.hash==='#hist') go('hist');
+  const u=new URLSearchParams(location.search), c=D.customers.find(x=>x.id===u.get('cust')), q=D.quotes.find(x=>x.id===u.get('id')), o=u.get('order'), a=u.get('sale');
+  if(c) useCust(c); if(a&&saleOf(a)){ AOPEN=a; AQ=saleOf(a).no; go('sale'); } else if(a&&recOf(a)&&D.me.write) toSale(a); else if(location.hash==='#sale') go('sale'); else if(o&&confirmOf(o)){ OOPEN=o; OQ=confirmOf(o).no; go('order'); } else if(o&&recOf(o)&&D.me.write) toOrder(o); else if(q){ OPEN=q.id; HQ=q.no; go('hist'); } else if(location.hash==='#order') go('order'); else if(location.hash==='#spec') go('spec'); else if(location.hash==='#hist') go('hist');
 }
 function lists(){ $('dlCust').innerHTML=D.customers.slice().sort((a,b)=>a.code.localeCompare(b.code,'en',{numeric:true})).map(c=>'<option value="'+esc(c.code)+'">'+esc(c.name)+'</option>').join('');
   $('dlTitle').innerHTML=[...new Set(D.specs.map(s=>s.nameZh).concat(D.quotes.flatMap(x=>(x.q.items||[]).map(i=>i.title))).filter(Boolean))].map(x=>'<option value="'+esc(x)+'">').join(''); }
@@ -397,8 +400,8 @@ async function save(){
     const i=D.quotes.findIndex(x=>x.id===d.quote.id); i>=0?D.quotes[i]=d.quote:D.quotes.push(d.quote); if(d.record){ if(!recOf(d.record.id)) D.records.push(d.record); syncRec(d.record); }
     if(d.customer&&!D.customers.some(c=>c.id===d.customer.id)) D.customers.push(d.customer);
     const ed=!!F.id0; DIRTY=false; F=blank(); lists(); paintForm(); OPEN=d.quote.id; HQ=''; HYM=''; vHist(); go('hist');
-    dlg('報價單已存檔　'+d.quote.no,'<p style="margin-top:0">'+(ed?'內容已更新。':'單號 <b class="mono">'+esc(d.quote.no)+'</b>，')+esc(d.quote.q.name)+'　總計 <b>'+esc(money(d.quote.q,d.quote.q.sum.total))+'</b></p>'+(d.customer?'<p>已加入客戶清單，編號 <b class="mono">'+esc(d.customer.code)+'</b>。</p>':'')+(confirmOf(d.quote.id)?'<p><span class="tag warn">這張報價已有訂單確認書</span>　訂單確認書不會自動跟著改，請到「訂單確認書」核對。</p>':'')+'<div class="hint">之後在「報價紀錄」隨時可以重新下載、修改、複製成新單，成交後按「轉訂單」開立訂單確認書。</div>',
-      '<button class="btn pri" data-act="word" data-id="'+esc(d.quote.id)+'">下載 Word</button><button class="btn pri" data-act="pdf" data-id="'+esc(d.quote.id)+'">下載 PDF</button>'+(confirmOf(d.quote.id)?'':'<button class="btn" data-act="oNew" data-id="'+esc(d.quote.id)+'">轉訂單確認書</button>')+'<button class="btn" data-act="close">關閉</button>');
+    dlg('報價單已存檔　'+d.quote.no,'<p style="margin-top:0">'+(ed?'內容已更新。':'單號 <b class="mono">'+esc(d.quote.no)+'</b>，')+esc(d.quote.q.name)+'　總計 <b>'+esc(money(d.quote.q,d.quote.q.sum.total))+'</b></p>'+(d.customer?'<p>已加入客戶清單，編號 <b class="mono">'+esc(d.customer.code)+'</b>。</p>':'')+(confirmOf(d.quote.id)||saleOf(d.quote.id)?'<p><span class="tag warn">這張報價已有'+[saleOf(d.quote.id)&&'銷售確認單',confirmOf(d.quote.id)&&'訂單確認書'].filter(Boolean).join('、')+'</span>　不會自動跟著改，請到該分頁核對。</p>':'')+'<div class="hint">之後在「報價紀錄」隨時可以重新下載、修改、複製成新單，成交後可以轉成銷售確認單與訂單確認書。</div>',
+      '<button class="btn pri" data-act="word" data-id="'+esc(d.quote.id)+'">下載 Word</button><button class="btn pri" data-act="pdf" data-id="'+esc(d.quote.id)+'">下載 PDF</button>'+(saleOf(d.quote.id)?'':'<button class="btn" data-act="aNew" data-id="'+esc(d.quote.id)+'">轉銷售確認單</button>')+(confirmOf(d.quote.id)?'':'<button class="btn" data-act="oNew" data-id="'+esc(d.quote.id)+'">轉訂單確認書</button>')+'<button class="btn" data-act="close">關閉</button>');
   }catch(e){ if(!(e&&e.stop)) fail(e.message+'，內容還留著，請再按一次存檔（重按不會重複建立）'); }
   finally{ BUSY=false; const x=$('btnSave'); if(x&&x===b){ x.disabled=false; x.textContent=t; } }
 }
@@ -418,8 +421,8 @@ function vHist(){
 function paintHist(){ const l=hist(), today=ymd(new Date());
   $('hCnt').textContent='共 '+D.quotes.length+' 張'+(l.length!==D.quotes.length?'，符合 '+l.length+' 張':'');
   $('hTbl').innerHTML=l.length?'<div class="tblwrap"><table class="cl"><thead><tr><th>單號</th><th>報價日期</th><th>客戶</th><th>產品</th><th class="num">總計</th><th>有效期</th><th>填表人</th><th>操作</th></tr></thead><tbody>'+l.map(x=>{ const q=x.q, i=esc(x.id), o=D.orders[x.id];
-    return '<tr class="r" data-act="tog" data-id="'+i+'"><td class="mono"><b>'+esc(x.no)+'</b>'+(o?'<br>'+(confirmOf(x.id)?'<button class="cp" data-act="oOpen" data-id="'+i+'" title="開啟訂單確認書" style="padding-left:0">'+esc(o)+' →</button>':'<span class="tag ok">'+esc(o)+'</span>'):'')+'</td><td class="nw">'+esc(q.date)+'<span class="sub2">建立 '+esc(x.createdAt.slice(11,16))+'</span></td><td><b class="mono">'+esc(q.code)+'</b> '+esc(q.name)+'<span class="sub2">'+esc(q.contact)+'</span></td><td style="min-width:150px;max-width:250px">'+esc(q.items.map(t=>t.title).filter(Boolean).join('、')||q.items[0].desc.split('\n')[0])+'</td><td class="num">'+esc(money(q,q.sum.total))+'</td><td class="nw">'+esc(q.until)+(!o&&q.until<today?'<br><span class="tag gray">已過期</span>':'')+'</td><td class="nw">'+esc(x.maker)+'</td>'+
-      '<td class="acts wrapb">'+(D.me.write&&!confirmOf(x.id)?'<button class="btn sm pri" data-act="oNew" data-id="'+i+'" title="用這張報價開立訂單確認書">轉訂單</button>':'')+'<button class="btn sm" data-act="word" data-id="'+i+'">Word</button><button class="btn sm" data-act="pdf" data-id="'+i+'">PDF</button>'+(D.me.write?'<button class="btn sm" data-act="edit" data-id="'+i+'">修改</button><button class="btn sm" data-act="copy" data-id="'+i+'" title="用同樣內容開一張新的">複製</button>':'')+'<button class="btn sm" data-act="tog" data-id="'+i+'">'+(OPEN===x.id?'收合':'明細')+'</button>'+(D.me.admin?'<button class="btn sm danger" data-act="del" data-id="'+i+'">刪除</button>':'')+'</td></tr>'+(OPEN===x.id?detail(x):''); }).join('')+'</tbody></table></div>'
+    return '<tr class="r" data-act="tog" data-id="'+i+'"><td class="mono"><b>'+esc(x.no)+'</b>'+(o?'<br><span class="tag ok">'+esc(o)+'</span>':'')+(saleOf(x.id)?'<br><button class="cp" data-act="aOpen" data-id="'+i+'" style="padding-left:0">銷售確認單 →</button>':'')+(confirmOf(x.id)?'<br><button class="cp" data-act="oOpen" data-id="'+i+'" style="padding-left:0">訂單確認書 →</button>':'')+'</td><td class="nw">'+esc(q.date)+'<span class="sub2">建立 '+esc(x.createdAt.slice(11,16))+'</span></td><td><b class="mono">'+esc(q.code)+'</b> '+esc(q.name)+'<span class="sub2">'+esc(q.contact)+'</span></td><td style="min-width:150px;max-width:250px">'+esc(q.items.map(t=>t.title).filter(Boolean).join('、')||q.items[0].desc.split('\n')[0])+'</td><td class="num">'+esc(money(q,q.sum.total))+'</td><td class="nw">'+esc(q.until)+(!o&&q.until<today?'<br><span class="tag gray">已過期</span>':'')+'</td><td class="nw">'+esc(x.maker)+'</td>'+
+      '<td class="acts wrapb">'+(D.me.write&&!saleOf(x.id)?'<button class="btn sm pri" data-act="aNew" data-id="'+i+'">轉銷售確認單</button>':'')+(D.me.write&&!confirmOf(x.id)?'<button class="btn sm pri" data-act="oNew" data-id="'+i+'">轉訂單確認書</button>':'')+'<button class="btn sm" data-act="word" data-id="'+i+'">Word</button><button class="btn sm" data-act="pdf" data-id="'+i+'">PDF</button>'+(D.me.write?'<button class="btn sm" data-act="edit" data-id="'+i+'">修改</button><button class="btn sm" data-act="copy" data-id="'+i+'" title="用同樣內容開一張新的">複製</button>':'')+'<button class="btn sm" data-act="tog" data-id="'+i+'">'+(OPEN===x.id?'收合':'明細')+'</button>'+(D.me.admin?'<button class="btn sm danger" data-act="del" data-id="'+i+'">刪除</button>':'')+'</td></tr>'+(OPEN===x.id?detail(x):''); }).join('')+'</tbody></table></div>'
     :'<div class="empty">'+(D.quotes.length?'查無符合的報價單':'還沒有報價單，按「＋ 新報價單」開始填寫')+'</div>'; }
 function detail(x){ const q=x.q, s=q.sum; return '<tr><td colspan="8" style="background:#fafbfc;padding:12px 16px"><table style="font-size:12.5px"><thead><tr><th>產品敘述</th><th class="num">數量</th><th class="num">單價</th><th class="num">小計</th></tr></thead><tbody>'+
   q.items.map(i=>'<tr><td><b>'+esc(i.title)+'</b><div class="spec">'+esc(i.desc)+'</div></td><td class="num">'+nf(i.qty)+'</td><td class="num">'+nf(i.price)+'</td><td class="num">'+nf(line(i))+'</td></tr>').join('')+'</tbody></table>'+
@@ -451,22 +454,30 @@ async function specSave(){ const v=i=>$(i).value.trim(), p={id:SF.id,isNew:SF.is
 async function act(a,p,btn,errId,done){ if(BUSY) return; BUSY=true; const b=$(btn), t=b&&b.textContent; if(b){ b.disabled=true; b.textContent='處理中…'; } const bad=m=>{ const e=$(errId); e?e.textContent=m:toast(m,5000); };
   try{ const d=await api(a,p); d.error?bad(d.error):done(d); }catch(e){ if(!(e&&e.stop)) bad(e.message+'，請再按一次（不會重複新增）'); }finally{ BUSY=false; const x=$(btn); if(x&&x===b){ x.disabled=false; x.textContent=t; } } }
 /* 報價單挑規格：可複選，依勾選順序帶入 */
-function pickSpec(i,ord){ PICK={i:i,ord:!!ord,q:'',cat:'',lang:'Zh',sel:[]}; dlg(ord?'從規格庫帶型號／料號':i==='new'?'從規格庫新增品項':'從規格庫帶入','<div class="row" style="margin-bottom:8px"><div class="grow"><input type="search" id="pq" placeholder="搜尋產品 / 型號 / 敘述…"></div><span class="row" id="pCat" style="gap:6px"></span><span class="row" id="pLang" style="gap:6px"></span></div><div id="pList"></div>',''); paintPick(); $('pq').focus(); }
+function pickSpec(i,ord){ PICK={i:i,ord:ord===true,sale:ord==='sale',q:'',cat:'',lang:'Zh',sel:[]}; dlg(ord===true?'從規格庫帶型號／料號':i==='new'?'從規格庫新增品項':'從規格庫帶入','<div class="row" style="margin-bottom:8px"><div class="grow"><input type="search" id="pq" placeholder="搜尋產品 / 型號 / 敘述…"></div><span class="row" id="pCat" style="gap:6px"></span><span class="row" id="pLang" style="gap:6px"></span></div><div id="pList"></div>',''); paintPick(); $('pq').focus(); }
 function paintPick(){ const P=PICK, k=P.lang, l=specFind(P.q,P.cat), n=P.sel.length;
   $('pCat').innerHTML=chips(P.cat,'pCat'); $('pLang').innerHTML=[['Zh','中文'],['En','英文']].map(([v,t])=>'<span class="chip'+(k===v?' on':'')+'" data-act="pLang" data-v="'+v+'">'+t+'</span>').join('');
   $('pList').innerHTML=l.map(s=>{ const o=P.sel.indexOf(s.id), d=s['desc'+k]||s.descZh, h=heads(d); return '<div class="sp-row'+(o>=0?' on':'')+'" data-act="pTog" data-id="'+esc(s.id)+'"><input type="checkbox"'+(o>=0?' checked':'')+' tabindex="-1"><div><b>'+esc(s['name'+k]||s.nameZh)+'</b>　<span class="tag '+(s.cat==='人醫'?'info':'gray')+'">'+esc(s.cat)+'</span>'+(o>=0&&n>1?'　<span class="tag ok">第 '+(o+1)+'</span>':'')+'<span class="sub2">'+(h.length?'<b style="color:var(--txt)">'+esc(h.join('＋'))+'</b>　':'')+esc(s.model)+'</span><span class="sub2">'+esc(d.split('\n').filter(x=>/^[-－]/.test(x)||!h.length).slice(0,3).join('　'))+(d.split('\n').length>4?' …':'')+'</span></div></div>'; }).join('')||'<div class="empty">'+(D.specs.length?'查無符合的規格':'規格庫還沒有資料')+'</div>';
   $('dlgFoot').innerHTML='<span class="mini">已選 '+n+' 筆</span><span class="grow"></span>'+(P.ord?'<button class="btn pri" data-act="pOrd"'+(n?'':' disabled')+'>帶入第 '+(P.i+1)+' 項</button><button class="btn" data-act="close">取消</button>':(P.i==='new'?'':'<button class="btn pri" data-act="pUse"'+(n?'':' disabled')+'>帶入第 '+(P.i+1)+' 項</button>')+'<button class="btn'+(P.i==='new'?' pri':'')+'" data-act="pEach"'+(n?'':' disabled')+'>'+(n>1?'各自新增一個品項':'新增成一個品項')+'</button>'+(P.i==='new'&&n>1?'<button class="btn" data-act="pOne">合併成一個品項</button>':'')+'<button class="btn" data-act="close">取消</button>'); }
-function usePick(mode){ const P=PICK, k=P.lang, ss=P.sel.map(id=>D.specs.find(s=>s.id===id)), nm=s=>s['name'+k]||s.nameZh||s.nameEn, ds=s=>s['desc'+k]||s.descZh||s.descEn, I=F.q.items, all=ss.map(ds).join('\n'), names=[...new Set(ss.map(nm))].join('、'), md=l=>l.map(s=>s.model).filter(Boolean);
+function usePick(mode){ const P=PICK, k=P.lang, ss=P.sel.map(id=>D.specs.find(s=>s.id===id)), nm=s=>s['name'+k]||s.nameZh||s.nameEn, ds=s=>s['desc'+k]||s.descZh||s.descEn, I=P.sale?AF.o.items:F.q.items, all=ss.map(ds).join('\n'), names=[...new Set(ss.map(nm))].join('、'), md=l=>l.map(s=>s.model).filter(Boolean);
   if(mode==='ord'){ const it=OF.o.items[P.i], L=String(it.name).split('\n').filter(x=>x.trim()); if(!L.length) L.push(names); md(ss).forEach(m=>{ if(!L.includes(m)) L.push(m); }); it.name=L.join('\n'); ODIRTY=true; closeDlg(); paintOItems(); oState(); return toast('已帶入 '+ss.length+' 筆型號'); }
   if(mode==='use'){ const it=I[P.i]; it.desc=[it.desc.trim(),all].filter(Boolean).join('\n'); it.models=[...new Set((it.models||[]).concat(md(ss)))]; if(!it.title.trim()) it.title=names; }
   else { if(I.length===1&&!I[0].title&&!I[0].desc&&I[0].price==='') I.length=0; if(mode==='one') I.push(Object.assign(item(),{title:names,desc:all,models:md(ss)})); else ss.forEach(s=>I.push(Object.assign(item(),{title:nm(s),desc:ds(s),models:md([s])}))); }
-  DIRTY=true; closeDlg(); paintItems(); toast('已帶入 '+ss.length+' 筆規格，可再修改'); }
+  if(P.sale) ADIRTY=true; else DIRTY=true; closeDlg(); if(P.sale) paintAItems(); else paintItems(); toast('已帶入 '+ss.length+' 筆規格，可再修改'); }
 
 /* ============================================================
    輸出版面：一份定義同時產生 Word 與 PDF（預覽也用同一份）
    欄寬五欄：標籤｜內容｜數量｜單價｜小計（單位 twip，合計 10200）
    ============================================================ */
 const COLS=[1300,4380,1700,1340,1480];
+/* 產品敘述列：報價單與銷售確認單共用；n＝敘述欄跨幾格，base＝敘述區最小高度 */
+function itemRows(q,row,c,n,base){
+  const lines=q.items.reduce((s,i)=>s+Math.max(1,i.desc?i.desc.split('\n').length:0),0), pad=Math.max(0,base-lines*232-q.items.length*270);
+  q.items.forEach((it,i)=>{ const last=i===q.items.length-1, h=new Set(heads(it.desc)), hasT=!!it.title;
+    if(hasT) row([c([{t:it.title,b:1}],{s:n+3,bd:'L R'+(i?' ':' T ')+'dB'})],290,{keep:1});
+    row([c(it.desc.split('\n').map(l=>({t:l,b:h.has(l.trim())})),{s:n,bd:'L'+(!hasT&&!i?' T':'')+(last?' B':' dB'),va:'top'})].concat([it.price===''?'':nf(it.qty),it.price===''?'':money(q,it.price),money(q,line(it))]
+      .map((v,k)=>c(v,{al:'c',bd:'dL'+(k===2?' R':'')+(!hasT&&!i?' T':'')+(last?' B':' dB')}))),Math.round(300+(last?pad:0)),{split:1}); });
+}
 function model(q,no){
   const t=q.terms||D.cfg, S=q.sum||sumOf(q), R=[], H=260;
   const c=(text,o)=>Object.assign({s:1,t:Array.isArray(text)?text:String(text==null?'':text).split('\n').map(x=>({t:x}))},o||{});
@@ -477,11 +488,7 @@ function model(q,no){
   row([c('CUSTOMER',{s:5,bar:1})],280);
   [['客戶名稱',q.name],['統一編號',q.taxId],['通訊地址',q.address],['送貨地址',q.shipTo],['聯絡電話',q.phone],['聯絡人員',q.contact],['聯絡信箱',q.email]].forEach(a=>row([c('['+a[0]+']',{g:1}),c(a[1]||'-',{s:4})]));
   row([c('產品敘述',{s:2,bar:1}),c('數量',{bar:1,al:'c'}),c('單價',{bar:1,al:'c'}),c('小計',{bar:1,al:'c'})],280);
-  const lines=q.items.reduce((s,i)=>s+Math.max(1,i.desc?i.desc.split('\n').length:0),0), pad=Math.max(0,3900-lines*232-q.items.length*270);
-  q.items.forEach((it,i)=>{ const last=i===q.items.length-1, h=new Set(heads(it.desc)), hasT=!!it.title;
-    if(hasT) row([c([{t:it.title,b:1}],{s:5,bd:'L R'+(i?' ':' T ')+'dB'})],290,{keep:1});
-    row([c(it.desc.split('\n').map(l=>({t:l,b:h.has(l.trim())})),{s:2,bd:'L'+(!hasT&&!i?' T':'')+(last?' B':' dB'),va:'top'})].concat([it.price===''?'':nf(it.qty),it.price===''?'':money(q,it.price),money(q,line(it))]
-      .map((v,k)=>c(v,{al:'c',bd:'dL'+(k===2?' R':'')+(!hasT&&!i?' T':'')+(last?' B':' dB')}))),Math.round(300+(last?pad:0)),{split:1}); });
+  itemRows(q,row,c,2,3900);
   const sm=(a,b,o)=>row([c('',{s:3}),c(a,o),c(b,o)]);
   R.push({cells:[c('',{s:5})],h:60,tiny:1});
   sm('合計金額',money(q,S.sum)); if(+q.discount) sm('專案優惠','-'+money(q,+q.discount)); sm('營業稅',money(q,S.tax));
@@ -528,12 +535,46 @@ function orderModel(o){
   const sg=[['總經理',3],['品管部',2],['研發部',2],['製造部',2],['行政管理部',3],['營運銷售部',2]]; row(sg.map(a=>c(a[0],a[1],C)),H,{top:1}); row(sg.map(a=>c('',a[1])),900);
   return R;
 }
+/* 銷售確認單 BU-2-01-08-A 的版面（6 欄；抬頭、客戶、產品敘述跟報價單同一套樣式） */
+const SCOLS=[1300,1108,3272,1700,1340,1480];
+const LINE14='______________';
+function saleModel(o){
+  const S=sumOf(o), t=o.terms||D.cfg, R=[], H=258;
+  const c=(text,x)=>Object.assign({s:1,t:Array.isArray(text)?text:String(text==null?'':text).split('\n').map(z=>({t:z}))},x||{});
+  const row=(cells,h,x)=>R.push(Object.assign({cells:cells,h:h||H},x||{}));
+  const path=String(t['訂單存檔路徑']||'').replace(/\/(?=[^\/]*$)/,'/\n');
+  row([c([],{s:2,bx:1,img:'logo',vm:'r',n:2}),c('銷售確認單',{s:2,bx:1,st:'ot',al:'c',vm:'r',n:2}),c('QS文件編號',{bx:1}),c('BU-2-01-08-A',{bx:1})],270,{top:1});
+  row([c([],{s:2,bx:1,vm:'c'}),c([],{s:2,bx:1,vm:'c'}),c('存檔路徑',{bx:1}),c(path,{bx:1})],500);
+  R.push({cells:[c('',{s:6})],h:90,tiny:1});
+  row([c(t['公司名稱'],{s:4,st:'co',al:'c'}),c('銷售確認單',{s:2,st:'ts',al:'c'})],560);
+  [['統一編號：'+t['統一編號'],'訂單單號：',o.no],['地址：'+t['地址'],'報價單號：',o.quoteNo],['電話: '+t['電話'],'客戶編號：',o.code||'-'],['網址: '+t['網址'],'訂單有效期：',o.until],['營業部銷售人員: '+o.seller,'',''],['聯絡信箱：'+o.sellerMail,'','']]
+    .forEach(a=>row([c(a[0],{s:3}),c(a[1],{g:1}),c(a[2],{s:2})]));
+  row([c('CUSTOMER',{s:6,bar:1})],270);
+  [['客戶名稱',o.name],['統一編號',o.taxId],['通訊地址',o.address],['送貨地址',o.shipTo],['聯絡電話',o.phone],['聯絡人員',o.contact],['聯絡信箱',o.email]].forEach(a=>row([c('['+a[0]+']',{g:1}),c(a[1]||'-',{s:5})]));
+  row([c('產品敘述',{s:3,bar:1}),c('數量',{bar:1,al:'c'}),c('單價',{bar:1,al:'c'}),c('小計',{bar:1,al:'c'})],270);
+  itemRows(o,row,c,3,3300);
+  R.push({cells:[c('',{s:6})],h:60,tiny:1});
+  const sm=(a,b)=>row([c('',{s:4}),c(a),c(b)]);
+  sm('合計金額',money(o,S.sum)); sm('專案優惠',+o.discount?'-'+money(o,+o.discount):'-'); sm('營業稅',money(o,S.tax));
+  row([c('TERMS AND CONDITIONS',{s:4,bar:1}),c([{t:'總計',b:1}]),c([{t:money(o,S.total),b:1}])],270);
+  const ck=(on,x)=>({ck:on?2:0,t:x}), tr=(a,b,h)=>row([c(a,{g:1,va:'top'}),c(b,{s:3,va:'top'}),c('',{s:2})],h);
+  tr('1.付款方式：',[{r:[ck(o.pCash,'現金　'),ck(o.pWire,'電匯　'),ck(o.pCheck,'支票　'),ck(o.pOther,'其他：'+(o.pText||LINE14))]}]);
+  tr('',String(t['手續費說明']||'').replace(/^[*＊]\s*/,''));
+  row([c(''),c(t['銀行帳戶'],{s:3,box:1}),c('',{s:2})]);
+  R.push({cells:[c('',{s:6})],h:50,tiny:1});
+  tr('2.預計交期：',o.due||'　');
+  tr('3.運輸方式：',[{r:[ck(o.sLand,'陸運　'),ck(o.sSea,'海運　'),ck(o.sAir,'空運　'),ck(o.sOther,'其他：'+(o.sText||LINE14))]}]);
+  row([c('4.特定要求：',{g:1,va:'top'}),c(o.req||'　',{s:5,va:'top'})]);
+  row([c('',{s:6})],200); row([c([{t:'客戶簽章',b:1}],{s:6})]); row([c('x _______________________________________________________',{s:6,va:'bot'})],760);
+  return R;
+}
+const saleDoc=o=>({cols:SCOLS,rows:saleModel(o),sz:18,LH:235,cls:' sd'});
 const quoteDoc=(q,no)=>({cols:COLS,rows:model(q,no),sz:18,LH:235,cls:''});
 const orderDoc=o=>({cols:OCOLS,rows:orderModel(o),sz:20,LH:262,cls:' od'});
 const IMG={stamp:{b64:()=>D.cfg['印章PNG'],emu:[1498600,1167500],px:[158,123],alt:'公司印章'},logo:{b64:()=>LOGO,emu:[1200150,320040],px:[126,34],alt:'安德斯醫學科技'},
-  ck0:{b64:()=>'iVBORw0KGgoAAAANSUhEUgAAADAAAAAwBAMAAAClLOS0AAAAGFBMVEX////+/v78/Pzu7u6JiYkRERECAgIAAACHiaPmAAAAsElEQVR4Xu2UMQ7CMAxFv6t06+CEC1TlJNyBa7fiBKgnaIIEGxCUFIY4hpWlHvP0ldj5/gRi1BWDcrgWYddrisnwoIHnyQCDorjDAL6+3j8SYH8WGrKcAC2zAE2fFcAoQHvAClwsCF/xBr4E8Qag+db6BqraRvKXkWRTW2Hq9mPqpXyTTyB/FJUgL74BojvKVbt0CQTnZHshJGCrfCDO6xzJVooOhL0aMtOPkGnULJlfV+goHzKKzJgAAAAASUVORK5CYII=',emu:[107950,107950],alt:'未勾選'},ck1:{b64:()=>'iVBORw0KGgoAAAANSUhEUgAAADAAAAAwBAMAAAClLOS0AAAAGFBMVEX////+/v79/f3w8PDa2torKysDAwMAAAAe12duAAABxUlEQVR4Xm1TS28TMRicz02Ptb0JN9BumiJxDFTiGonAH0DlXyJx58Ihd0o5A21jlhOQXa/gGLuyvQ/vYw6RsqOZ+fw9CCQxhi0nPgYQFsspxfVMrl5MEOZmBkomiCMYYMdECcwAGpeQHB2Bw5eBhr3yCtjPA+K0JjCPY5JC/kNQoIgIKpbFf8BV1Uf2RvkeDQl2stjspwipspdrJxkq+FZXFxMKlq8lrFP4qjpkj2D5x9MRQXalRaFORhn0K5P6e+oc+lbpMy34jkfhzI+R5UvoH5mPrBWpcn/kQqA8hP6Ed7B84yT8UoPv7iMiff1UObqNrhWUr+ebJdJtafmu3qhgdaX1QhFLSN+5ebcZFhCr9fnPTOKPr7W1+iCoOjdbbZvopqrH+1JcuOhv4RENYatrQdVbablqhxweWNJeCglb3JieAubsVlCBun9xS1R+icTyXStoRmue3Ano2za6m7n6hML+jfarmYdJvz4/Rk7doFTOf6ehsXE4YNL3rIuuFYnzrlbNnch2Sw5eHH7djjvCt506awe/1K4q9q5PgMgTdj4fECjP/HGi7B+u1DIcZzCN4Je6PAxP08HET+qD6u0cwNw/AA6IlpZmXiz8AAAAAElFTkSuQmCC',emu:[107950,107950],alt:'已勾選'}};
+  ck0:{b64:()=>'iVBORw0KGgoAAAANSUhEUgAAADAAAAAwBAMAAAClLOS0AAAAGFBMVEX////+/v78/Pzu7u6JiYkRERECAgIAAACHiaPmAAAAsElEQVR4Xu2UMQ7CMAxFv6t06+CEC1TlJNyBa7fiBKgnaIIEGxCUFIY4hpWlHvP0ldj5/gRi1BWDcrgWYddrisnwoIHnyQCDorjDAL6+3j8SYH8WGrKcAC2zAE2fFcAoQHvAClwsCF/xBr4E8Qag+db6BqraRvKXkWRTW2Hq9mPqpXyTTyB/FJUgL74BojvKVbt0CQTnZHshJGCrfCDO6xzJVooOhL0aMtOPkGnULJlfV+goHzKKzJgAAAAASUVORK5CYII=',emu:[107950,107950],alt:'未勾選'},ck1:{b64:()=>'iVBORw0KGgoAAAANSUhEUgAAADAAAAAwBAMAAAClLOS0AAAAGFBMVEX////+/v79/f3w8PDa2torKysDAwMAAAAe12duAAABxUlEQVR4Xm1TS28TMRicz02Ptb0JN9BumiJxDFTiGonAH0DlXyJx58Ihd0o5A21jlhOQXa/gGLuyvQ/vYw6RsqOZ+fw9CCQxhi0nPgYQFsspxfVMrl5MEOZmBkomiCMYYMdECcwAGpeQHB2Bw5eBhr3yCtjPA+K0JjCPY5JC/kNQoIgIKpbFf8BV1Uf2RvkeDQl2stjspwipspdrJxkq+FZXFxMKlq8lrFP4qjpkj2D5x9MRQXalRaFORhn0K5P6e+oc+lbpMy34jkfhzI+R5UvoH5mPrBWpcn/kQqA8hP6Ed7B84yT8UoPv7iMiff1UObqNrhWUr+ebJdJtafmu3qhgdaX1QhFLSN+5ebcZFhCr9fnPTOKPr7W1+iCoOjdbbZvopqrH+1JcuOhv4RENYatrQdVbablqhxweWNJeCglb3JieAubsVlCBun9xS1R+icTyXStoRmue3Ano2za6m7n6hML+jfarmYdJvz4/Rk7doFTOf6ehsXE4YNL3rIuuFYnzrlbNnch2Sw5eHH7djjvCt506awe/1K4q9q5PgMgTdj4fECjP/HGi7B+u1DIcZzCN4Je6PAxP08HET+qD6u0cwNw/AA6IlpZmXiz8AAAAAElFTkSuQmCC',emu:[107950,107950],alt:'已勾選'},ck2:{b64:()=>'iVBORw0KGgoAAAANSUhEUgAAADAAAAAwAgMAAAAqbBEUAAAADFBMVEX////29vY9PT0AAADA3uJLAAAALElEQVR4XmNgwAUYGUPgUq8Z2X7COReZGJH0MCHrH+UwjNQwQE4uv3EmKgYAjOwEt3Pbm/oAAAAASUVORK5CYII=',emu:[107950,107950],alt:'已勾選'}};
 /* 勾選框用小圖，不靠字型，每台電腦都一樣 */
-const CK=on=>'<img class="ck" width="12" height="12" alt="" src="data:image/png;base64,'+IMG[on?'ck1':'ck0'].b64()+'">';
+const CK=v=>'<img class="ck" width="12" height="12" alt="" src="data:image/png;base64,'+IMG['ck'+v].b64()+'">';
 /* 版面 → HTML（預覽、PDF） */
 function sheetHTML(doc){ const px=n=>Math.round(n/15*10)/10, seg=r=>(r.ck==null?'':CK(r.ck)+' ')+esc(r.t);
   return '<div class="sheet'+doc.cls+'"><table><colgroup>'+doc.cols.map(w=>'<col style="width:'+px(w)+'px">').join('')+'</colgroup>'+doc.rows.map(r=>'<tr style="height:'+px(r.h)+'px">'+r.cells.map((c,k)=>{
@@ -542,7 +583,7 @@ function sheetHTML(doc){ const px=n=>Math.round(n/15*10)/10, seg=r=>(r.ck==null?
 /* 版面 → Word */
 function docXml(doc,rid){
   const x=s=>String(s==null?'':s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  const st={co:{sz:38,color:'002060',font:'微軟正黑體',b:1},tt:{sz:34,color:'2F5597',b:1},ot:{sz:36,font:'微軟正黑體',b:1},cn:{sz:28,b:1,lh:400},ad:{sz:24,lh:320}}, R=doc.rows, COL=doc.cols, LH=doc.LH, BZ=doc.sz, PAGE=15350;
+  const st={co:{sz:38,color:'002060',font:'微軟正黑體',b:1},tt:{sz:34,color:'2F5597',b:1},ts:{sz:34,color:'2F5597',font:'微軟正黑體',b:1},ot:{sz:36,font:'微軟正黑體',b:1},cn:{sz:28,b:1,lh:400},ad:{sz:24,lh:320}}, R=doc.rows, COL=doc.cols, LH=doc.LH, BZ=doc.sz, PAGE=15350;
   /* 行高寫死，不同電腦的字型才不會把版面撐到第 2 頁；內容多就整體縮小（最小到 78%） */
   const txt=r=>r.r?r.r.map(s=>'　'+s.t).join(''):r.t, wid=t=>[...String(t)].reduce((n,ch)=>n+(ch.charCodeAt(0)>0x2e80?10:5.1),0)*BZ, need=(c,w)=>c.t.reduce((n,r)=>n+Math.max(1,Math.ceil(wid(txt(r))/(w-100))),0);
   const est=R.reduce((sum,r)=>{ let k=0; return sum+(r.tiny?r.h:Math.max(r.h,...r.cells.map(c=>{ let w=0; for(let i=0;i<c.s;i++) w+=COL[k++]; return c.st||c.vm?0:need(c,w)*LH+(c.box?150:0)+10; }))); },0);
@@ -550,7 +591,7 @@ function docXml(doc,rid){
   const rpr=(c,r)=>{ const s=st[c.st]||{}, b=r.b||c.bar||s.b, col=c.bar?'FFFFFF':s.color, f=s.font||''; return '<w:rPr><w:rFonts w:ascii="'+(f||'Times New Roman')+'" w:hAnsi="'+(f||'Times New Roman')+'" w:eastAsia="'+(f||'新細明體')+'" w:cs="Times New Roman" w:hint="eastAsia"/>'+(b?'<w:b/><w:bCs/>':'')+(col?'<w:color w:val="'+col+'"/>':'')+'<w:sz w:val="'+z(s.sz||BZ)+'"/><w:szCs w:val="'+z(s.sz||BZ)+'"/>'+(r.u?'<w:u w:val="single"/>':'')+'</w:rPr>'; };
   const pic=k=>{ const m=IMG[k], id=++pid, cx=emu(m.emu[0]), cy=emu(m.emu[1]), A='xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"', P='http://schemas.openxmlformats.org/drawingml/2006/picture'; return '<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="'+cx+'" cy="'+cy+'"/><wp:docPr id="'+id+'" name="'+k+'" descr="'+m.alt+'"/><wp:cNvGraphicFramePr><a:graphicFrameLocks '+A+' noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic '+A+'><a:graphicData uri="'+P+'"><pic:pic xmlns:pic="'+P+'"><pic:nvPicPr><pic:cNvPr id="'+id+'" name="'+k+'.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="'+rid[k]+'"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+cx+'" cy="'+cy+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>'; };
   const side={L:['left','double',6],R:['right','double',6],T:['top','double',6],B:['bottom','double',6],dB:['bottom','dotted',4],dL:['left','dotted',4]}, ord=['top','left','bottom','right'];
-  const run=(c,r)=>(r.ck==null?'':pic(r.ck?'ck1':'ck0'))+(r.t?'<w:r>'+rpr(c,r)+'<w:t xml:space="preserve">'+(r.ck==null?'':' ')+x(r.t)+'</w:t></w:r>':'');
+  const run=(c,r)=>(r.ck==null?'':pic('ck'+r.ck))+(r.t?'<w:r>'+rpr(c,r)+'<w:t xml:space="preserve">'+(r.ck==null?'':' ')+x(r.t)+'</w:t></w:r>':'');
   const cell=(c,w,tiny)=>{ let b=(c.bd||'').split(' ').filter(Boolean).map(k=>side[k]); if(c.box) b=ord.map(k=>[k,'single',12]); if(c.bx) b=ord.filter(k=>!(c.nr&&k==='right')&&!(c.nl&&k==='left')).map(k=>[k,'single',8]); if(c.bar) b=ord.map(k=>[k,'single',4,'002060']); b.sort((m,n)=>ord.indexOf(m[0])-ord.indexOf(n[0])); const im=c.img&&rid[c.img], s=st[c.st];
     const ps=(c.t.length?c.t:[{t:''}]).map(r=>'<w:p><w:pPr><w:snapToGrid w:val="0"/><w:spacing w:before="0" w:after="0" w:line="'+(tiny?20:c.img?240:z(s?s.lh||560:LH))+'" w:lineRule="'+(c.img?'auto':r.r?'atLeast':'exact')+'"/>'+(c.al==='c'||c.img?'<w:jc w:val="center"/>':'')+'</w:pPr>'+(c.img?(im?pic(c.img):''):(r.r||[r]).map(k=>run(c,k)).join(''))+'</w:p>').join('');
     return '<w:tc><w:tcPr><w:tcW w:w="'+w+'" w:type="dxa"/>'+(c.s>1?'<w:gridSpan w:val="'+c.s+'"/>':'')+(c.vm?'<w:vMerge'+(c.vm==='r'?' w:val="restart"':'')+'/>':'')+(b.length?'<w:tcBorders>'+b.map(k=>'<w:'+k[0]+' w:val="'+k[1]+'" w:sz="'+k[2]+'" w:space="0" w:color="'+(k[3]||(k[1]==='dotted'?'888888':'000000'))+'"/>').join('')+'</w:tcBorders>':'')+(c.bar?'<w:shd w:val="clear" w:color="auto" w:fill="002060"/>':'')+(c.box?'<w:tcMar><w:top w:w="70" w:type="dxa"/><w:bottom w:w="70" w:type="dxa"/></w:tcMar>':'')+'<w:vAlign w:val="'+(c.va==='top'?'top':c.va==='bot'?'bottom':'center')+'"/></w:tcPr>'+ps+'</w:tc>'; };
@@ -562,7 +603,7 @@ const once={};
 function lib(src){ return once[src]||(once[src]=new Promise((ok,ng)=>{ const css=src===LIB.font, s=document.createElement(css?'link':'script'); if(css){ s.rel='stylesheet'; s.href=src; s.onerror=ok; } else { s.src=src; s.onerror=()=>{ delete once[src]; ng(new Error('元件載入失敗，請確認網路後再按一次')); }; } s.onload=ok; document.head.appendChild(s); })); }
 const fname=x=>(x.no+'_報價單_'+x.q.name).replace(/[\\/:*?"<>|&#'\s]+/g,'_').replace(/_+$/,'');
 function down(blob,name){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),8000); toast('已下載 '+name); }
-async function docBlob(doc){ await lib(LIB.zip); const z=new JSZip(), rid={}, put=(n,d,o)=>z.file(n,d,Object.assign({createFolders:false},o)), imgs=[...new Set(doc.rows.flatMap(r=>r.cells.flatMap(c=>[c.img].concat((c.t||[]).flatMap(p=>(p.r||[]).map(k=>k.ck==null?'':k.ck?'ck1':'ck0'))))).filter(k=>k&&IMG[k].b64()))]; imgs.forEach((k,i)=>rid[k]='rId'+(i+1));
+async function docBlob(doc){ await lib(LIB.zip); const z=new JSZip(), rid={}, put=(n,d,o)=>z.file(n,d,Object.assign({createFolders:false},o)), imgs=[...new Set(doc.rows.flatMap(r=>r.cells.flatMap(c=>[c.img].concat((c.t||[]).flatMap(p=>(p.r||[]).map(k=>k.ck==null?'':'ck'+k.ck))))).filter(k=>k&&IMG[k].b64()))]; imgs.forEach((k,i)=>rid[k]='rId'+(i+1));
   put('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
   put('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
   put('word/_rels/document.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+imgs.map(k=>'<Relationship Id="'+rid[k]+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/'+k+'.png"/>').join('')+'</Relationships>');
@@ -582,7 +623,7 @@ async function out(kind,doc,name){ if(BUSY) return; BUSY=true; toast((kind==='pd
 /* ============================================================
    訂單確認書 BU-2-01-03-A：由報價單（或匯入的報價紀錄）拋轉
    ============================================================ */
-let OF=null, ODIRTY=false, OQ='', OYM='', OOPEN='', SRCQ='';
+let OF=null, ODIRTY=false, OQ='', OYM='', OOPEN='', SRCQ='', SRCK='order';
 const confirmOf=id=>D.confirms.find(x=>x.id===id), recOf=id=>D.records.find(r=>r.id===id);
 /* 每列含稅＝累計含稅的差額，加總一定等於合計（與後端同一套算法） */
 function osum(o){ const G=n=>{ const t=n*(+o.taxRate||0)/100; return r2(n+(o.cur==='NTD'?Math.round(t+1e-9):r2(t))); }; let cum=0,qty=0; const rows=o.items.map(it=>{ const n=line(it); if(n==null) return {net:null,gross:null}; const a=G(cum); cum=r2(cum+n); qty=r2(qty+(+it.qty)); return {net:n,gross:r2(G(cum)-a)}; }); const d=+o.discount||0, net=r2(cum-d); return {rows,qty,disc:d,discGross:d?r2(G(net)-G(cum)):0,net,total:G(net)}; }
@@ -592,8 +633,8 @@ function modelsOf(it,kind){ if(it.models&&it.models.length) return it.models.fil
 function toOrder(id){
   const r=recOf(id), x=Q(id), g=D.cfg, t=ymd(new Date()); if(!r) return toast('找不到這筆報價，請按 ↻ 重新讀取');
   if(confirmOf(id)) return editOrder(id);
-  const c=D.customers.find(k=>k.id===r.custId)||{}, q=x&&x.q, kind=(q&&q.kind)||r.kind||'', med=kind==='人醫', o={made:t,no:r.orderNo||(/^Q\d+$/.test(r.quoteNo)?'O'+r.quoteNo.slice(1):''),orderDate:r.orderDate||t,seller:(q&&q.seller)||g['銷售人員']||'',dept:g['訂單部門']||'',kind:kind,custPo:r.quoteNo,
-    priceTerm:g['訂單價格條件']||'',payTerm:g['訂單收款條件']||'',otherTerm:g['訂單其它條件']||'',name:r.name,cur:r.cur||'NTD',phone:r.phone,shipCust:r.name,taxRate:0,fax:g['訂單傳真']||'',shipTo:(q&&(q.shipTo||q.address))||c.address||'',
+  const c=D.customers.find(k=>k.id===r.custId)||{}, sl=saleOf(id), q=sl?Object.assign({},x?x.q:{},{name:sl.o.name,phone:sl.o.phone,shipTo:sl.o.shipTo,address:sl.o.address,seller:sl.o.seller,cur:sl.o.cur,taxRate:sl.o.taxRate,discount:sl.o.discount,items:sl.o.items,unit:sl.o.unit||r.unit||'套'}):x&&x.q, kind=(q&&q.kind)||r.kind||'', med=kind==='人醫', o={made:t,no:r.orderNo||(/^Q\d+$/.test(r.quoteNo)?'O'+r.quoteNo.slice(1):''),orderDate:r.orderDate||t,seller:(q&&q.seller)||g['銷售人員']||'',dept:g['訂單部門']||'',kind:kind,custPo:r.quoteNo,
+    priceTerm:g['訂單價格條件']||'',payTerm:g['訂單收款條件']||'',otherTerm:g['訂單其它條件']||'',name:r.name,cur:r.cur||'NTD',phone:(sl&&sl.o.phone)||r.phone,shipCust:r.name,taxRate:0,fax:g['訂單傳真']||'',shipTo:(q&&(q.shipTo||q.address))||c.address||'',
     stock:'',train:'',tClinic:false,tHours:'',tManual:false,tOral:false,qmsNo:g['訂單QMS編號']||'',qmsDate:g['訂單QMS有效日期']||'',licNo:med?g['訂單許可證字號']||'':'',licDate:med?g['訂單許可證有效日期']||'':'',memo:'',tail:'',discount:'',items:[]};
   if(q){ o.name=q.name; o.shipCust=q.name; o.taxRate=+q.taxRate||0; o.cur=q.cur; o.discount=q.discount||''; o.items=q.items.filter(i=>line(i)!=null).map(i=>({name:[i.title].concat(modelsOf(i,kind)).filter(Boolean).join('\n')||i.desc.split('\n')[0],qty:i.qty,unit:q.unit,price:i.price,due:r.due||''})); }
   else { const n=r.net, a=line(r); let price=r.price==null?'':r.price; if(n!=null&&a!=null){ if(a>n) o.discount=r2(a-n); else if(a<n&&r.qty) price=r2(n/r.qty); } o.taxRate=o.cur==='NTD'?5:0; o.items=[{name:[r.prodZh||r.prodEn,r.desc].filter(Boolean).join('\n'),qty:r.qty==null?1:r.qty,unit:r.unit,price:price,due:r.due||''}]; }
@@ -610,13 +651,13 @@ function paintOrder(){
   const o=OF.o, w=D.me.write, tx=(k,x)=>'<input type="text" data-o="'+k+'" value="'+esc(o[k])+'" autocomplete="off" '+(x||'')+(NEED[k]?' data-need="1"':'')+'>', dt=k=>'<input type="date" data-o="'+k+'" value="'+toIso(o[k])+'"'+(NEED[k]?' data-need="1"':'')+'>';
   const rd=(k,v)=>'<label class="opt"><input type="radio" name="o_'+k+'" data-r="'+k+'" value="'+v+'"'+(o[k]===v?' checked':'')+'>'+v+'</label>', cb=(k,t)=>'<label class="opt"><input type="checkbox" data-c="'+k+'"'+(o[k]?' checked':'')+'>'+t+'</label>';
   const tr=a=>'<tr>'+a.map((h,i)=>i%2?'<td>'+h+'</td>':'<th>'+h+'</th>').join('')+'</tr>', g=D.cfg, exp=OF.rec.quoteUntil&&OF.rec.quoteUntil<ymd(new Date())&&!OF.id0;
-  $('o-form').innerHTML='<div class="bar0"><span class="mut">'+(OF.id0?'修改訂單確認書':'訂單確認書')+'</span><span class="no mono" id="oNo">'+esc(o.no)+'</span><span class="mini">由 '+esc(OF.rec.quoteNo||'')+' 拋轉</span><span class="grow"></span><button class="btn" data-act="oBack">回清單</button><button class="btn" data-act="oPrev">預覽</button>'+(w?'<button class="btn pri" data-act="oSave" id="btnO">'+(OF.id0?'儲存修改':'存檔')+'</button>':'')+'</div><div class="err" id="oErr"></div>'+
+  $('o-form').innerHTML='<div class="bar0"><span class="mut">'+(OF.id0?'修改訂單確認書':'訂單確認書')+'</span><span class="no mono" id="oNo">'+esc(o.no)+'</span><span class="mini">由 '+esc(OF.rec.quoteNo||'')+' 拋轉'+(!OF.id0&&saleOf(OF.id)?'（品項與金額依銷售確認單）':'')+'</span><span class="grow"></span><button class="btn" data-act="oBack">回清單</button><button class="btn" data-act="oPrev">預覽</button>'+(w?'<button class="btn pri" data-act="oSave" id="btnO">'+(OF.id0?'儲存修改':'存檔')+'</button>':'')+'</div><div class="err" id="oErr"></div>'+
     '<div class="mini" style="margin-bottom:10px"><span class="key b"></span>藍底：已自動帶入，可以修改　<span class="key y"></span>黃底：請業務確認或填寫'+(Q(OF.id)?'':'　・　這筆是匯入的報價，沒有報價單檔案，品名型號請核對')+(exp?'　・　<span style="color:var(--warn)">這張報價已過有效期 '+esc(OF.rec.quoteUntil)+'</span>':'')+'</div>'+
     '<div class="wrap"><div class="qf of"><table class="hd3"><tr><td rowspan="2" style="width:190px"><img src="data:image/png;base64,'+LOGO+'" width="150" height="40" alt="安德斯醫學科技"></td><td rowspan="2" class="ttl">訂單確認書</td><td style="width:96px">QS文件編號</td><td style="width:150px">BU-2-01-03-A</td></tr><tr><td>存檔路徑</td><td>'+esc(g['訂單存檔路徑'])+'</td></tr></table>'+
       '<div class="ohead"><b>'+esc(g['公司名稱'])+'</b><br>地址: '+esc(g['訂單公司地址'])+'<br>TEL: '+esc(g['訂單公司電話'])+'</div>'+
       '<table class="ot"><colgroup><col style="width:84px"><col><col style="width:78px"><col><col style="width:88px"><col></colgroup>'+
       '<tr><th>製表日期</th><td colspan="5"><div style="max-width:170px">'+dt('made')+'</div></td></tr>'+
-      tr(['訂單單號',tx('no','style="font-weight:600;text-transform:uppercase"'),'人員',tx('seller'),'銷售分類',tx('kind','list="dlKind"')])+tr(['訂單日期',dt('orderDate'),'部門',tx('dept'),'客戶訂單號',tx('custPo','title="預設帶報價單號；客戶有自己的訂單號可改"')])+
+      tr(['訂單單號',tx('no','style="font-weight:600;text-transform:uppercase"'+(saleOf(OF.id)?' readonly title="已有銷售確認單，兩張單的單號要一樣"':'')),'人員',tx('seller'),'銷售分類',tx('kind','list="dlKind"')])+tr(['訂單日期',dt('orderDate'),'部門',tx('dept'),'客戶訂單號',tx('custPo','title="預設帶報價單號；客戶有自己的訂單號可改"')])+
       tr(['價格條件',tx('priceTerm'),'收款條件',tx('payTerm'),'其它條件',tx('otherTerm')])+
       '<tr><th>帳款客戶</th><td>'+tx('name')+'</td><th>幣別</th><td>'+tx('cur','list="dlCur" style="max-width:90px"')+'</td><th>電話</th><td>'+tx('phone')+'</td></tr>'+
       '<tr><th>送貨客戶</th><td>'+tx('shipCust')+'</td><th>稅別</th><td><select id="o_tax" style="max-width:90px"><option value="5"'+(+o.taxRate===5?' selected':'')+'>5%</option><option value="0"'+(+o.taxRate?'':' selected')+'>0%</option></select></td><th>傳真</th><td>'+tx('fax')+'</td></tr>'+
@@ -637,7 +678,7 @@ function paintOItems(){ const o=OF.o, n=o.items.length;
   oTotals(); }
 function oTotals(){ const o=OF.o, S=osum(o); document.querySelectorAll('#oItems tr').forEach((e,i)=>{ e.querySelector('[data-t=net]').textContent=S.rows[i].net==null?'—':money(o,S.rows[i].net); e.querySelector('[data-t=gross]').textContent=S.rows[i].gross==null?'—':money(o,S.rows[i].gross); });
   $('oDn').textContent=S.disc?'-'+money(o,S.disc):''; $('oDg').textContent=S.disc?'-'+money(o,Math.abs(S.discGross)):''; $('oTq').textContent=nf(S.qty); $('oTn').textContent=money(o,S.net); $('oTg').textContent=money(o,S.total);
-  const x=Q(OF.id), a=x?x.q.sum.total:OF.rec.gross; $('oDiff').innerHTML=a!=null&&Math.abs(a-S.total)>=1?'<span class="tag warn">與報價不同</span>　報價總計 '+esc(money({cur:(x?x.q.cur:OF.rec.cur)},a)):''; }
+  const sl=saleOf(OF.id), x=Q(OF.id), a=sl?sl.o.sum.total:x?x.q.sum.total:OF.rec.gross; $('oDiff').innerHTML=a!=null&&Math.abs(a-S.total)>=1?'<span class="tag warn">與'+(sl?'銷售確認單':'報價')+'不同</span>　'+(sl?'銷售確認單':'報價')+'總計 '+esc(money({cur:(sl?sl.o.cur:x?x.q.cur:OF.rec.cur)},a)):''; }
 /* 黃底提示、連動狀態 */
 function oState(){ const o=OF.o; document.querySelectorAll('#o-form [data-need]').forEach(e=>e.classList.toggle('need',!e.value)); ['stock','train'].forEach(k=>document.querySelector('#o-form [data-box='+k+']').classList.toggle('needbox',!o[k]));
   const on=o.train==='需提供', t=$('oTrain'); t.style.opacity=on?1:.45; t.querySelectorAll('input').forEach(i=>i.disabled=!on);
@@ -663,7 +704,7 @@ function vOrders(){
   const ms=[...new Set(D.confirms.map(x=>x.o.orderDate.replace(/\D/g,'').slice(0,6)))].sort().reverse(); $('oym').innerHTML='<option value="">全部月份</option>'+ms.map(m=>'<option value="'+m+'"'+(m===OYM?' selected':'')+'>'+m.slice(0,4)+'/'+m.slice(4)+'</option>').join(''); paintOrders(); }
 function paintOrders(){ const l=ordersF(); $('oCnt').textContent='共 '+D.confirms.length+' 張'+(l.length!==D.confirms.length?'，符合 '+l.length+' 張':'');
   $('oTbl').innerHTML=l.length?'<div class="tblwrap"><table class="cl"><thead><tr><th>訂單單號</th><th>訂單日期</th><th>客戶</th><th>品名</th><th class="num">含稅金額</th><th>交貨日</th><th>填表人</th><th>操作</th></tr></thead><tbody>'+l.map(x=>{ const o=x.o, i=esc(x.id), q=Q(x.id), du=[...new Set(o.items.map(t=>t.due).filter(Boolean))].sort();
-    return '<tr class="r" data-act="oTog" data-id="'+i+'"><td class="mono"><b>'+esc(x.no)+'</b><span class="sub2">'+esc(x.quoteNo)+'</span></td><td class="nw">'+esc(o.orderDate)+'<span class="sub2">建立 '+esc(x.createdAt.slice(5,16))+'</span></td><td>'+esc(o.name)+'<span class="sub2">'+esc([o.kind,o.tail].filter(Boolean).join('　'))+'</span></td><td style="min-width:150px;max-width:260px">'+esc(o.items.map(t=>t.name.split('\n')[0]).join('、'))+(q&&q.at>x.at?'<br><span class="tag warn">報價單後來有修改，請核對</span>':'')+'</td><td class="num">'+esc(money(o,o.sum.total))+'</td><td class="nw">'+(du.length?esc(du.join('、')):'<span class="tag warn">未填</span>')+(o.stock==='缺料'?'<br><span class="tag bad">缺料</span>':'')+'</td><td class="nw">'+esc(x.maker)+'</td>'+
+    return '<tr class="r" data-act="oTog" data-id="'+i+'"><td class="mono"><b>'+esc(x.no)+'</b><span class="sub2">'+esc(x.quoteNo)+'</span></td><td class="nw">'+esc(o.orderDate)+'<span class="sub2">建立 '+esc(x.createdAt.slice(5,16))+'</span></td><td>'+esc(o.name)+'<span class="sub2">'+esc([o.kind,o.tail].filter(Boolean).join('　'))+'</span></td><td style="min-width:150px;max-width:260px">'+esc(o.items.map(t=>t.name.split('\n')[0]).join('、'))+(q&&q.at>x.at?'<br><span class="tag warn">報價單後來有修改，請核對</span>':'')+(saleOf(x.id)?(saleOf(x.id).at>x.at?'<br><span class="tag warn">銷售確認單後來有修改，請核對</span>':'')+'<br><button class="cp" data-act="aOpen" data-id="'+i+'" style="padding-left:0">銷售確認單 →</button>':'')+'</td><td class="num">'+esc(money(o,o.sum.total))+'</td><td class="nw">'+(du.length?esc(du.join('、')):'<span class="tag warn">未填</span>')+(o.stock==='缺料'?'<br><span class="tag bad">缺料</span>':'')+'</td><td class="nw">'+esc(x.maker)+'</td>'+
       '<td class="acts"><button class="btn sm" data-act="oWord" data-id="'+i+'">Word</button><button class="btn sm" data-act="oPdf" data-id="'+i+'">PDF</button>'+(D.me.write?'<button class="btn sm" data-act="oEdit" data-id="'+i+'">修改</button>':'')+'<button class="btn sm" data-act="oTog" data-id="'+i+'">'+(OOPEN===x.id?'收合':'明細')+'</button>'+(D.me.admin?'<button class="btn sm danger" data-act="oDel" data-id="'+i+'">刪除</button>':'')+'</td></tr>'+(OOPEN===x.id?oDetail(x):''); }).join('')+'</tbody></table></div>'
     :'<div class="empty">'+(D.confirms.length?'查無符合的訂單確認書':'還沒有訂單確認書，按「＋ 從報價單拋轉」開始')+'</div>'; }
 function oDetail(x){ const o=x.o, S=o.sum; return '<tr><td colspan="8" style="background:#fafbfc;padding:12px 16px"><table style="font-size:12.5px"><thead><tr><th>品名／型號</th><th class="num">數量</th><th class="num">單價</th><th class="num">未稅</th><th class="num">含稅</th><th>交貨日</th></tr></thead><tbody>'+o.items.map((i,n)=>'<tr><td class="spec">'+esc(i.name)+'</td><td class="num">'+nf(i.qty)+' '+esc(i.unit)+'</td><td class="num">'+nf(i.price)+'</td><td class="num">'+nf(S.rows[n].net)+'</td><td class="num">'+nf(S.rows[n].gross)+'</td><td class="nw">'+esc(i.due||'—')+'</td></tr>').join('')+'</tbody></table>'+
@@ -673,9 +714,9 @@ function oXls(){ const l=ordersF(); if(!l.length) return toast('沒有可匯出�
   const b=l.flatMap(x=>x.o.items.map((i,n)=>({'訂單單號':x.no,'帳款客戶':x.o.name,'項次':n+1,'品名型號':i.name,'數量':i.qty,'單位':i.unit,'單價':i.price,'未稅金額':x.o.sum.rows[n].net,'含稅金額':x.o.sum.rows[n].gross,'交貨日':i.due})));
   const w=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(w,XLSX.utils.json_to_sheet(a),'訂單確認書'); XLSX.utils.book_append_sheet(w,XLSX.utils.json_to_sheet(b),'品項明細'); XLSX.writeFile(w,'訂單確認書'+(OYM?'_'+OYM:'')+'_'+ymd(new Date()).replace(/\//g,'')+'.xlsx'); toast('已匯出 '+l.length+' 張'); }
 /* 選要拋轉的報價（系統報價單＋匯入的紀錄），已有確認書的不列 */
-function srcPick(){ SRCQ=''; dlg('從報價單拋轉','<input type="search" id="srcq" placeholder="搜尋報價單號 / 客戶 / 產品…"><div id="srcList" style="margin-top:8px"></div>','<button class="btn" data-act="close">取消</button>'); paintSrc(); $('srcq').focus(); }
-function paintSrc(){ const k=norm(SRCQ), t=ymd(new Date()), l=D.records.filter(r=>!confirmOf(r.id)&&(!k||norm([r.quoteNo,r.orderNo,r.code,r.name,r.prodZh,r.desc].join(' ')).includes(k))).sort((a,b)=>b.quoteNo.localeCompare(a.quoteNo));
-  $('srcList').innerHTML=l.map(r=>'<div class="sp-row" style="grid-template-columns:120px minmax(0,1fr) auto" data-act="oFrom" data-id="'+esc(r.id)+'"><div><b class="mono">'+esc(r.quoteNo)+'</b><span class="sub2">'+esc(r.quoteDate)+'</span></div><div><b class="mono">'+esc(r.code)+'</b> '+esc(r.name)+'<span class="sub2">'+esc(r.prodZh||r.prodEn)+'</span></div><div style="text-align:right">'+esc(money(r,r.gross))+'<span class="sub2">'+(r.orderNo?'<span class="tag ok">已登錄 '+esc(r.orderNo)+'</span>':r.quoteUntil&&r.quoteUntil<t?'<span class="tag gray">報價已過期</span>':'')+(Q(r.id)?'':' <span class="tag gray">匯入</span>')+'</span></div></div>').join('')||'<div class="empty">沒有可以拋轉的報價</div>'; }
+function srcPick(kind){ SRCQ=''; SRCK=kind||'order'; dlg('從報價單拋轉成'+(SRCK==='sale'?'銷售確認單':'訂單確認書'),'<input type="search" id="srcq" placeholder="搜尋報價單號 / 客戶 / 產品…"><div id="srcList" style="margin-top:8px"></div>','<button class="btn" data-act="close">取消</button>'); paintSrc(); $('srcq').focus(); }
+function paintSrc(){ const k=norm(SRCQ), t=ymd(new Date()), sl=SRCK==='sale', l=D.records.filter(r=>!(sl?saleOf(r.id):confirmOf(r.id))&&(!k||norm([r.quoteNo,r.orderNo,r.code,r.name,r.prodZh,r.desc].join(' ')).includes(k))).sort((a,b)=>b.quoteNo.localeCompare(a.quoteNo));
+  $('srcList').innerHTML=l.map(r=>'<div class="sp-row" style="grid-template-columns:120px minmax(0,1fr) auto" data-act="'+(sl?'aFrom':'oFrom')+'" data-id="'+esc(r.id)+'"><div><b class="mono">'+esc(r.quoteNo)+'</b><span class="sub2">'+esc(r.quoteDate)+'</span></div><div><b class="mono">'+esc(r.code)+'</b> '+esc(r.name)+'<span class="sub2">'+esc(r.prodZh||r.prodEn)+'</span></div><div style="text-align:right">'+esc(money(r,r.gross))+'<span class="sub2">'+(r.orderNo?'<span class="tag ok">已登錄 '+esc(r.orderNo)+'</span>':r.quoteUntil&&r.quoteUntil<t?'<span class="tag gray">報價已過期</span>':'')+(Q(r.id)?'':' <span class="tag gray">匯入</span>')+'</span></div></div>').join('')||'<div class="empty">沒有可以拋轉的報價</div>'; }
 const oName=x=>(x.no+'_訂單確認書_'+x.o.name).replace(/[\\/:*?"<>|&#'\s]+/g,'_').replace(/_+$/,'');
 /* 按鈕動作；有處理就回 true */
 function orderAct(a,b){ const id=b.dataset.id, i=+b.dataset.i, o=OF&&OF.o;
@@ -702,16 +743,118 @@ function orderInput(t){ if(t.id==='oq'){ OQ=t.value; paintOrders(); return true;
 function orderChange(t){ if(t.id==='oym'){ OYM=t.value; paintOrders(); return; } if(!OF) return; const o=OF.o;
   if(t.id==='o_tax'){ o.taxRate=+t.value; ODIRTY=true; oTotals(); } if(t.dataset.r){ o[t.dataset.r]=t.value; ODIRTY=true; oState(); } if(t.dataset.c){ o[t.dataset.c]=t.checked; ODIRTY=true; oState(); } }
 
+/* ============================================================
+   銷售確認單 BU-2-01-08-A：由報價單拋轉，給客戶簽回
+   ============================================================ */
+let AF=null, ADIRTY=false, AQ='', AYM='', AOPEN='';
+const saleOf=id=>D.sales.find(x=>x.id===id);
+const O_NO=r=>r.orderNo||(/^Q\d+$/.test(r.quoteNo)?'O'+r.quoteNo.slice(1):'');
+/* 匯入的舊報價沒有報價單檔：用紀錄還原品項，讓未稅金額對得上 */
+function recItem(r){ const n=r.net, a=line(r); let price=r.price==null?'':r.price, disc=''; if(n!=null&&a!=null){ if(a>n) disc=r2(a-n); else if(a<n&&r.qty) price=r2(n/r.qty); } return {qty:r.qty==null?1:r.qty,price:price,disc:disc}; }
+function toSale(id){
+  const r=recOf(id), x=Q(id), g=D.cfg; if(!r) return toast('找不到這筆報價，請按 ↻ 重新讀取');
+  if(saleOf(id)) return editSale(id);
+  const c=D.customers.find(k=>k.id===r.custId)||{}, q=x&&x.q, cur=(q&&q.cur)||r.cur||'NTD', o={no:O_NO(r),quoteNo:r.quoteNo,until:r.orderUntil||r.orderDate||'',code:(q&&q.code)||r.code||'',
+    name:r.name,taxId:c.taxId||'',address:c.address||'',shipTo:c.address||'',phone:r.phone||'',contact:r.contact||'',email:r.email||'',seller:g['銷售人員']||'',sellerMail:g['聯絡信箱']||'',cur:cur,taxRate:cur==='NTD'?5:0,discount:'',unit:r.unit||'套',items:[],
+    pCash:false,pWire:true,pCheck:false,pOther:false,pText:'',due:r.due||'',sLand:cur==='NTD',sSea:false,sAir:false,sOther:false,sText:'',req:''};
+  if(q){ ['name','taxId','address','shipTo','phone','contact','email','seller','sellerMail','unit'].forEach(k=>o[k]=q[k]||''); if(!o.shipTo) o.shipTo=o.address; o.taxRate=+q.taxRate||0; o.discount=q.discount||''; o.items=JSON.parse(JSON.stringify(q.items)); }
+  else { const i=recItem(r); o.discount=i.disc; o.items=[{title:r.prodZh||r.prodEn||'',desc:r.desc||'',qty:i.qty,price:i.price}]; }
+  AF={id:id,id0:'',at:'',rec:r,o:o,sure:'',nonce:newId('N')}; ADIRTY=false; paintSale(); go('sale'); }
+const saleForm=x=>{ const o=JSON.parse(JSON.stringify(x.o)); delete o.sum; delete o.terms; delete o.prev; if(!o.discount) o.discount=''; return {id:x.id,id0:x.id,at:x.at,rec:recOf(x.id)||{},o:o,sure:'',nonce:o.nonce||''}; };
+function editSale(id){ const x=saleOf(id); if(!x) return; AF=saleForm(x); ADIRTY=false; paintSale(); go('sale'); }
+function syncSale(){ if(AF&&AF.id0&&!ADIRTY){ const x=saleOf(AF.id0); AF=x?saleForm(x):null; } if(!AF||!ADIRTY) paintSale(); }
+
+/* ---------- 填寫 ---------- */
+function paintSale(){
+  $('a-list').hidden=!!AF; $('a-form').hidden=!AF; if(!AF){ $('a-form').innerHTML=''; return vSales(); }
+  const o=AF.o, w=D.me.write, ord=confirmOf(AF.id), tx=(k,x)=>'<input type="text" data-a="'+k+'" value="'+esc(o[k])+'" autocomplete="off" '+(x||'')+'>', cb=(k,t)=>'<label class="opt"><input type="checkbox" data-b="'+k+'"'+(o[k]?' checked':'')+'>'+t+'</label>', kv=(t,k)=>'<span>['+t+']</span>'+tx(k);
+  $('a-form').innerHTML='<div class="bar0"><span class="mut">'+(AF.id0?'修改銷售確認單':'銷售確認單')+'</span><span class="no mono" id="aNo">'+esc(o.no)+'</span><span class="mini">由 '+esc(AF.rec.quoteNo||o.quoteNo)+' 拋轉</span><span class="grow"></span><button class="btn" data-act="aBack">回清單</button><button class="btn" data-act="aPrev">預覽</button>'+(w?'<button class="btn pri" data-act="aSave" id="btnA">'+(AF.id0?'儲存修改':'存檔')+'</button>':'')+'</div><div class="err" id="aErr"></div>'+
+    '<div class="mini" style="margin-bottom:10px"><span class="key b"></span>藍底：已自動帶入，可以修改　<span class="key y"></span>黃底：請業務確認或填寫'+(Q(AF.id)?'':'　・　這筆是匯入的報價，沒有報價單檔案，產品敘述請補齊')+'</div>'+
+    '<div class="wrap"><div class="qf sf"><table class="hd3"><tr><td rowspan="2" style="width:190px"><img src="data:image/png;base64,'+LOGO+'" width="150" height="40" alt="安德斯醫學科技"></td><td rowspan="2" class="ttl">銷售確認單</td><td style="width:96px">QS文件編號</td><td style="width:150px">BU-2-01-08-A</td></tr><tr><td>存檔路徑</td><td>'+T('訂單存檔路徑')+'</td></tr></table>'+
+      '<div class="hd" style="margin-top:16px"><div class="co">'+T('公司名稱')+'</div><div class="tt">銷售確認單</div>'+
+        '<div style="font-size:13.5px;line-height:1.75">統一編號：'+T('統一編號')+'<br>地址：'+T('地址')+'<br>電話: '+T('電話')+'<br>網址: '+T('網址')+'<div class="kv" style="grid-template-columns:110px minmax(0,260px);margin-top:4px"><span>營業部銷售人員:</span>'+tx('seller')+'<span>聯絡信箱：</span>'+tx('sellerMail')+'</div></div>'+
+        '<div class="kv"><span>訂單單號：</span>'+tx('no','style="font-weight:600;text-transform:uppercase"'+(ord?' readonly title="已有訂單確認書，兩張單的單號要一樣"':''))+'<span>報價單號：</span><b class="mono">'+esc(AF.rec.quoteNo||o.quoteNo)+'</b><span>客戶編號：</span>'+tx('code','style="text-transform:uppercase"')+'<span>訂單有效期：</span><input type="date" data-a="until" data-need="1" value="'+toIso(o.until)+'"></div></div>'+
+      '<div class="bar">CUSTOMER</div><div class="kv">'+kv('客戶名稱','name')+kv('統一編號','taxId')+kv('通訊地址','address')+kv('送貨地址','shipTo')+kv('聯絡電話','phone')+kv('聯絡人員','contact')+kv('聯絡信箱','email')+'</div>'+
+      '<div class="ihead ih"><span>產品敘述</span><span>數量</span><span>單價</span><span>小計</span></div><div id="aItems"></div>'+
+      '<button class="btn sm" data-act="aAdd">＋ 新增品項</button> <button class="btn sm" data-act="aSpec" data-i="new">從規格庫新增品項</button>'+
+      '<div class="sum"><span>合計金額</span><span class="v" id="a_sum"></span><span>專案優惠</span><input type="number" min="0" step="any" data-a="discount" value="'+esc(o.discount||'')+'" placeholder="沒有就留空"><span>營業稅</span><span class="v"><span id="a_tax"></span>　<select id="a_rate" style="width:auto;padding:1px 4px;font-size:12px"><option value="5"'+(+o.taxRate===5?' selected':'')+'>5%</option><option value="0"'+(+o.taxRate?'':' selected')+'>0%</option></select></span><b>總計</b><b id="a_tot"></b><span class="full mini" id="aDiff"></span></div>'+
+      '<div class="bar">TERMS AND CONDITIONS</div><div class="tm" style="max-width:none">'+
+        '<span>1.付款方式：</span><div><div data-box="pay" class="ckl">'+cb('pCash','現金')+cb('pWire','電匯')+cb('pCheck','支票')+cb('pOther','其他：')+tx('pText','style="width:220px"')+'</div>'+esc(String(D.cfg['手續費說明']||'').replace(/^[*＊]\s*/,''))+'<div class="bank" style="margin-top:6px;max-width:460px">'+T('銀行帳戶')+'</div></div>'+
+        '<span>2.預計交期：</span><div class="row" style="gap:8px">'+tx('due','data-need="1" id="a_due" style="width:300px" placeholder="例 2026/12/18 或 下單後 30 天內"')+'<label class="mini">選日期 <input type="date" id="a_dueD" style="width:auto" value="'+(/^\d{4}\/\d{2}\/\d{2}$/.test(o.due)?toIso(o.due):'')+'"></label><span class="mini" id="aDueMsg"></span></div>'+
+        '<span>3.運輸方式：</span><div data-box="ship" class="ckl">'+cb('sLand','陸運')+cb('sSea','海運')+cb('sAir','空運')+cb('sOther','其他：')+tx('sText','style="width:220px"')+'</div>'+
+        '<span>4.特定要求：</span><div><textarea data-a="req" rows="3" placeholder="沒有就留空">'+esc(o.req)+'</textarea></div></div>'+
+      '<div class="mini" style="margin-top:12px">「客戶簽章」欄輸出後給客戶簽名用印。</div></div></div>';
+  paintAItems(); aState(); }
+function paintAItems(){ const I=AF.o.items, n=I.length;
+  $('aItems').innerHTML=I.map((it,i)=>'<div class="it" data-i="'+i+'"><div class="ih"><input type="text" data-h="title" list="dlTitle" value="'+esc(it.title)+'" placeholder="產品名稱" style="font-weight:700"><input type="number" min="0" step="any" data-h="qty" value="'+esc(it.qty)+'" title="數量" style="text-align:center"><input type="number" min="0" step="any" data-h="price" value="'+esc(it.price)+'" title="單價" placeholder="單價" style="text-align:right"><div class="sub"></div></div>'+
+    '<textarea data-h="desc" rows="'+ta(it.desc)+'" style="margin-top:8px;line-height:1.6" placeholder="產品敘述：一行一項，規格用「-」開頭">'+esc(it.desc)+'</textarea><div class="tb"><button class="btn sm" data-act="aSpec" data-i="'+i+'">從規格庫帶入</button>'+(n>1?'<button class="btn sm danger" data-act="aDelItem" data-i="'+i+'">刪除品項</button>':'')+'</div></div>').join(''); aTotals(); }
+function aTotals(){ const o=AF.o, S=sumOf(o); document.querySelectorAll('#aItems .it').forEach((e,i)=>{ e.querySelector('.sub').textContent=money(o,line(o.items[i]))||'—'; });
+  $('a_sum').textContent=money(o,S.sum); $('a_tax').textContent=money(o,S.tax); $('a_tot').textContent=money(o,S.total);
+  const x=Q(AF.id), a=x?x.q.sum.total:AF.rec.gross, c=confirmOf(AF.id), m=[]; if(a!=null&&Math.abs(a-S.total)>=1) m.push('<span class="tag warn">與報價不同</span> 報價總計 '+esc(money({cur:x?x.q.cur:AF.rec.cur},a))); if(c&&Math.abs(c.o.sum.total-S.total)>=1) m.push('<span class="tag warn">與訂單確認書不同</span> '+esc(money(c.o,c.o.sum.total))); $('aDiff').innerHTML=m.join('<br>'); }
+const lastDue=c=>c.o.items.map(i=>i.due).filter(Boolean).sort().pop()||'';
+function aState(){ const o=AF.o, c=confirmOf(AF.id); document.querySelectorAll('#a-form [data-need]').forEach(e=>e.classList.toggle('need',!e.value.trim())); [['pay','p',['pCash','pWire','pCheck','pOther']],['ship','s',['sLand','sSea','sAir','sOther']]].forEach(([k,p,l])=>{ document.querySelector('#a-form [data-box='+k+']').classList.toggle('needbox',!l.some(z=>o[z])); const t=document.querySelector('#a-form [data-a='+p+'Text]'); t.disabled=!o[p+'Other']; t.style.opacity=o[p+'Other']?1:.45; });
+  $('aDueMsg').innerHTML=c&&lastDue(c)&&lastDue(c)!==o.due?'<span class="tag warn">訂單確認書的交貨日是 '+esc(lastDue(c))+'</span>':''; }
+function aMissing(){ const o=AF.o, m=[]; if(!o.until) m.push('訂單有效期'); if(!(o.pCash||o.pWire||o.pCheck||o.pOther)) m.push('付款方式'); if(o.pOther&&!o.pText.trim()) m.push('付款方式「其他」的說明'); if(!o.due.trim()) m.push('預計交期'); if(!(o.sLand||o.sSea||o.sAir||o.sOther)) m.push('運輸方式'); if(o.sOther&&!o.sText.trim()) m.push('運輸方式「其他」的說明'); return m; }
+const aFail=m=>{ const e=$('aErr'); e.textContent=m; e.scrollIntoView({block:'center'}); };
+async function saveSale(){ const o=AF.o; $('aErr').textContent='';
+  if(!/^[A-Z0-9-]{4,30}$/.test(norm(o.no))) return aFail('「訂單單號」格式要像 O202612001'); if(!o.name.trim()) return aFail('「客戶名稱」必填'); if(!o.items.some(i=>line(i)!=null)) return aFail('請至少留一項有數量與單價的品項');
+  const m=aMissing().join('、'); if(m&&AF.sure!==m){ AF.sure=m; return aFail('還沒填：'+m+'。要先存檔、之後再補，請再按一次存檔。'); }
+  if(BUSY) return; BUSY=true; const b=$('btnA'), t=b.textContent; b.disabled=true; b.textContent='存檔中…';
+  try{ const d=await api('cxSaleSave',{id:AF.id,isNew:!AF.id0,baseAt:AF.id0?AF.at:undefined,o:Object.assign({},o,{no:norm(o.no),nonce:AF.nonce})}); if(d.error) return aFail(d.error);
+    const ed=!!AF.id0, i=D.sales.findIndex(x=>x.id===d.sale.id), id=esc(d.sale.id); i>=0?D.sales[i]=d.sale:D.sales.push(d.sale); syncRec(d.record); ADIRTY=false; AF=null; AOPEN=d.sale.id; AQ=''; AYM=''; paintSale(); paintHist();
+    dlg('銷售確認單已存檔　'+d.sale.no,'<p style="margin-top:0">'+(ed?'內容已更新。':'由 '+esc(d.sale.quoteNo)+' 拋轉，')+esc(d.sale.o.name)+'　總計 <b>'+esc(money(d.sale.o,d.sale.o.sum.total))+'</b></p>'+(ed&&confirmOf(d.sale.id)?'<p><span class="tag warn">這筆已有訂單確認書</span>　不會自動跟著改，請到「訂單確認書」核對。</p>':'')+'<div class="hint">訂單單號、訂單有效期與預計交期已同步到「客戶清單 → 報價／訂單紀錄」。</div>','<button class="btn pri" data-act="aWord" data-id="'+id+'">下載 Word</button><button class="btn pri" data-act="aPdf" data-id="'+id+'">下載 PDF</button>'+(confirmOf(d.sale.id)?'':'<button class="btn" data-act="oNew" data-id="'+id+'">轉訂單確認書</button>')+'<button class="btn" data-act="close">關閉</button>');
+  }catch(e){ if(!(e&&e.stop)) aFail(e.message+'，內容還留著，請再按一次存檔（重按不會重複建立）'); }finally{ BUSY=false; const x=$('btnA'); if(x&&x===b){ x.disabled=false; x.textContent=t; } } }
+
+/* ---------- 清單 ---------- */
+const payTxt=o=>[o.pCash&&'現金',o.pWire&&'電匯',o.pCheck&&'支票',o.pOther&&'其他 '+o.pText].filter(Boolean).join('、'), shipTxt=o=>[o.sLand&&'陸運',o.sSea&&'海運',o.sAir&&'空運',o.sOther&&'其他 '+o.sText].filter(Boolean).join('、'), itTitle=o=>o.items.map(t=>t.title||t.desc.split('\n')[0]).filter(Boolean).join('、');
+function salesF(){ const k=norm(AQ); return D.sales.filter(x=>(!AYM||x.createdAt.replace(/\D/g,'').startsWith(AYM))&&(!k||norm([x.no,x.quoteNo,x.o.code,x.o.name,x.o.contact,x.o.req,x.maker].concat(x.o.items.map(i=>i.title+' '+i.desc)).join(' ')).includes(k))).sort((a,b)=>b.no.localeCompare(a.no)); }
+function vSales(){
+  if(!$('aq')) $('a-list').innerHTML='<div class="card"><h2>銷售確認單 <span class="sub" id="aCnt"></span></h2><div class="row" style="margin-bottom:10px"><div class="grow"><input type="search" id="aq" placeholder="搜尋訂單單號 / 報價單號 / 客戶 / 產品…"></div><select id="aym" style="width:auto;min-width:130px"></select><button class="btn" data-act="aXls">匯出 Excel</button><button class="btn pri" data-act="aSrc" id="btnASrc">＋ 從報價單拋轉</button></div><div id="aTbl"></div></div>';
+  $('btnASrc').hidden=!D.me.write; if($('aq').value!==AQ) $('aq').value=AQ;
+  const ms=[...new Set(D.sales.map(x=>x.createdAt.replace(/\D/g,'').slice(0,6)))].sort().reverse(); $('aym').innerHTML='<option value="">全部月份</option>'+ms.map(m=>'<option value="'+m+'"'+(m===AYM?' selected':'')+'>'+m.slice(0,4)+'/'+m.slice(4)+' 建立</option>').join(''); paintSales(); }
+function paintSales(){ const l=salesF(); $('aCnt').textContent='共 '+D.sales.length+' 張'+(l.length!==D.sales.length?'，符合 '+l.length+' 張':'');
+  $('aTbl').innerHTML=l.length?'<div class="tblwrap"><table class="cl"><thead><tr><th>訂單單號</th><th>客戶</th><th>產品</th><th class="num">總計</th><th>預計交期</th><th>訂單有效期</th><th>填表人</th><th>操作</th></tr></thead><tbody>'+l.map(x=>{ const o=x.o, i=esc(x.id), q=Q(x.id), c=confirmOf(x.id);
+    return '<tr class="r" data-act="aTog" data-id="'+i+'"><td class="mono"><b>'+esc(x.no)+'</b><span class="sub2">'+esc(x.quoteNo)+'</span></td><td><b class="mono">'+esc(o.code)+'</b> '+esc(o.name)+'<span class="sub2">'+esc(o.contact)+'</span></td><td style="min-width:140px;max-width:240px">'+esc(itTitle(o))+(q&&q.at>x.at?'<br><span class="tag warn">報價單後來有修改，請核對</span>':'')+(c?'<br><button class="cp" data-act="oOpen" data-id="'+i+'" style="padding-left:0">訂單確認書 →</button>':'')+'</td><td class="num">'+esc(money(o,o.sum.total))+'</td><td>'+(o.due?esc(o.due):'<span class="tag warn">未填</span>')+'</td><td class="nw">'+esc(o.until||'—')+'</td><td class="nw">'+esc(x.maker)+'<span class="sub2">'+esc(x.createdAt.slice(5,16))+'</span></td>'+
+      '<td class="acts wrapb"><button class="btn sm" data-act="aWord" data-id="'+i+'">Word</button><button class="btn sm" data-act="aPdf" data-id="'+i+'">PDF</button>'+(D.me.write?'<button class="btn sm" data-act="aEdit" data-id="'+i+'">修改</button>'+(c?'':'<button class="btn sm" data-act="oNew" data-id="'+i+'">轉訂單確認書</button>'):'')+'<button class="btn sm" data-act="aTog" data-id="'+i+'">'+(AOPEN===x.id?'收合':'明細')+'</button>'+(D.me.admin?'<button class="btn sm danger" data-act="aDel" data-id="'+i+'">刪除</button>':'')+'</td></tr>'+(AOPEN===x.id?aDetail(x):''); }).join('')+'</tbody></table></div>'
+    :'<div class="empty">'+(D.sales.length?'查無符合的銷售確認單':'還沒有銷售確認單，按「＋ 從報價單拋轉」開始')+'</div>'; }
+function aDetail(x){ const o=x.o, S=o.sum; return '<tr><td colspan="8" style="background:#fafbfc;padding:12px 16px"><table style="font-size:12.5px"><thead><tr><th>產品敘述</th><th class="num">數量</th><th class="num">單價</th><th class="num">小計</th></tr></thead><tbody>'+o.items.map(i=>'<tr><td><b>'+esc(i.title)+'</b><div class="spec">'+esc(i.desc)+'</div></td><td class="num">'+nf(i.qty)+'</td><td class="num">'+nf(i.price)+'</td><td class="num">'+nf(line(i))+'</td></tr>').join('')+'</tbody></table>'+
+  '<div class="mini" style="margin-top:8px;line-height:1.9">合計 '+esc(money(o,S.sum))+(o.discount?'　專案優惠 -'+esc(money(o,+o.discount)):'')+'　營業稅 '+esc(money(o,S.tax))+'　總計 <b>'+esc(money(o,S.total))+'</b><br>付款 '+esc(payTxt(o)||'未選')+'　運輸 '+esc(shipTxt(o)||'未選')+'　送貨地址 '+esc(o.shipTo||'—')+'　電話 '+esc(o.phone||'—')+(o.req?'<br>特定要求：'+esc(o.req):'')+'<br>建立於 '+esc(x.createdAt)+'（'+esc(x.maker)+'）'+(wasEdited(x)?'　最後修改 '+esc(x.at)+'（'+esc(x.by)+'）':'')+'</div></td></tr>'; }
+function aXls(){ const l=salesF(); if(!l.length) return toast('沒有可匯出的銷售確認單'); if(!window.XLSX) return toast('Excel 元件沒有載入，請重新整理頁面');
+  const a=l.map(x=>{ const o=x.o; return {'訂單單號':x.no,'報價單號':x.quoteNo,'訂單有效期':o.until,'客戶編號':o.code,'客戶名稱':o.name,'統一編號':o.taxId,'送貨地址':o.shipTo,'聯絡人':o.contact,'電話':o.phone,'產品':itTitle(o),'幣別':o.cur,'合計':o.sum.sum,'專案優惠':+o.discount||0,'營業稅':o.sum.tax,'總計':o.sum.total,'付款方式':payTxt(o),'預計交期':o.due,'運輸方式':shipTxt(o),'特定要求':o.req,'銷售人員':o.seller,'填表人':x.maker,'建立時間':x.createdAt}; });
+  const b=l.flatMap(x=>x.o.items.map((i,n)=>({'訂單單號':x.no,'客戶名稱':x.o.name,'項次':n+1,'產品名稱':i.title,'產品敘述':i.desc,'數量':i.qty,'單價':i.price,'小計':line(i)})));
+  const w=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(w,XLSX.utils.json_to_sheet(a),'銷售確認單'); XLSX.utils.book_append_sheet(w,XLSX.utils.json_to_sheet(b),'品項明細'); XLSX.writeFile(w,'銷售確認單'+(AYM?'_'+AYM:'')+'_'+ymd(new Date()).replace(/\//g,'')+'.xlsx'); toast('已匯出 '+l.length+' 張'); }
+/* 檔名比照附檔：POC＋單號數字 */
+const aName=x=>((/^O\d+$/.test(x.no)?'POC'+x.no.slice(1):x.no)+'_銷售確認單_'+x.o.name).replace(/[\\/:*?"<>|&#'\s]+/g,'_').replace(/_+$/,'');
+function saleAct(a,b){ const id=b.dataset.id, i=+b.dataset.i, o=AF&&AF.o;
+  switch(a){
+    case 'aSrc': srcPick('sale'); return true; case 'aFrom': case 'aNew': closeDlg(); leaveSale('改開另一張',()=>toSale(id)); return true;
+    case 'aOpen': closeDlg(); leaveSale('離開',()=>{ AF=null; AOPEN=id; AQ=''; AYM=''; paintSale(); go('sale'); }); return true; case 'aBack': leaveSale('回清單',()=>{ AF=null; paintSale(); }); return true;
+    case 'aEdit': leaveSale('修改這張',()=>editSale(id)); return true; case 'aTog': AOPEN=AOPEN===id?'':id; paintSales(); return true; case 'aSave': saveSale(); return true; case 'aXls': aXls(); return true;
+    case 'aPrev': dlg('預覽（還沒存檔）　'+o.no,'<div class="pv">'+sheetHTML(saleDoc(Object.assign({},o,{no:norm(o.no),quoteNo:AF.rec.quoteNo||o.quoteNo})))+'</div>','<button class="btn" data-act="close">關閉</button>'); return true;
+    case 'aAdd': o.items.push(item()); ADIRTY=true; paintAItems(); return true; case 'aDelItem': o.items.splice(i,1); ADIRTY=true; paintAItems(); return true; case 'aSpec': pickSpec(b.dataset.i==='new'?'new':i,'sale'); return true;
+    case 'aWord': case 'aPdf': { const x=saleOf(id); out(a==='aPdf'?'pdf':'word',saleDoc(x.o),aName(x)); return true; }
+    case 'aDel': { const x=saleOf(id), c=confirmOf(id); dlg('刪除銷售確認單　'+x.no,'<p style="margin-top:0"><b>'+esc(x.o.name)+'</b>　'+esc(money(x.o,x.o.sum.total))+'</p><div class="fld"><label>刪除原因</label><input type="text" id="ad_why" placeholder="例：客戶取消、內容重開"></div><div class="err" id="adErr"></div><div class="hint">報價單 '+esc(x.quoteNo)+(c?' 與訂單確認書 '+esc(c.no)+' 都會保留。':' 會保留，並回到拋轉前的狀態，可以重新拋轉。')+'刪除前的內容會留在試算表的「客戶異動紀錄」。</div>','<button class="btn danger" id="btnAD" data-act="aDelOk" data-id="'+esc(id)+'">確定刪除</button><button class="btn" data-act="close">取消</button>'); return true; }
+    case 'aDelOk': act('cxSaleDel',{id:id,why:$('ad_why').value.trim()},'btnAD','adErr',d=>{ D.sales=D.sales.filter(x=>x.id!==id); syncRec(d.record); closeDlg(); vSales(); paintHist(); toast('已刪除 '+d.no); }); return true;
+  } return false; }
+function leaveSale(what,then){ if(!AF||!ADIRTY) return then(); dlg('目前的銷售確認單還沒存檔','<p style="margin:0">'+what+'會放棄正在填的內容，要繼續嗎？</p>','<button class="btn danger" data-act="yes">放棄並繼續</button><button class="btn" data-act="close">取消</button>'); const f=()=>{ ADIRTY=false; then(); }; f.keep=1; askDirty.f=f; }
+function saleInput(t){ if(t.id==='aq'){ AQ=t.value; paintSales(); return true; } if(!AF) return false; const o=AF.o, k=t.dataset.a, h=t.dataset.h; if(!k&&!h) return false; ADIRTY=true;
+  if(h){ const it=o.items[+t.closest('.it').dataset.i]; it[h]=h==='qty'||h==='price'?(t.value===''?'':+t.value):t.value; if(h==='desc') t.rows=ta(t.value); aTotals(); return true; }
+  if(k==='address'&&o.shipTo===o.address){ o.shipTo=t.value; document.querySelector('#a-form [data-a=shipTo]').value=t.value; }
+  o[k]=k==='until'?fromIso(t.value):k==='discount'?(t.value===''?'':+t.value):t.value; if(k==='no') $('aNo').textContent=norm(o.no); if(k==='discount') aTotals(); aState(); return true; }
+function saleChange(t){ if(t.id==='aym'){ AYM=t.value; paintSales(); return; } if(!AF) return; const o=AF.o;
+  if(t.id==='a_rate'){ o.taxRate=+t.value; ADIRTY=true; aTotals(); } if(t.id==='a_dueD'&&t.value){ o.due=fromIso(t.value); $('a_due').value=o.due; ADIRTY=true; aState(); }
+  if(t.dataset.b){ o[t.dataset.b]=t.checked; ADIRTY=true; aState(); if(t.checked&&/Other$/.test(t.dataset.b)) document.querySelector('#a-form [data-a='+t.dataset.b[0]+'Text]').focus(); } }
+
 /* ---------- 對話框、切換 ---------- */
 function dlg(t,b,f){ $('dlgTitle').textContent=t; $('dlgBody').innerHTML=b; $('dlgFoot').innerHTML=f; const d=$('dlg'); if(!d.open) d.showModal(); $('dlgBody').scrollTop=0; }
 function closeDlg(){ PICK=SF=null; if($('dlg').open) $('dlg').close(); }
-function go(v){ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); ['form','hist','order','spec'].forEach(x=>$('p-'+x).classList.toggle('on',x===v)); const o=v==='order'; $('hT').textContent=o?'訂單確認書':v==='spec'?'規格庫':'報價單'; $('hS').textContent=o?'BU-2-01-03-A':v==='spec'?'':'BU-2-01-01-A'; window.scrollTo(0,0); }
+function go(v){ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); ['form','hist','sale','order','spec'].forEach(x=>$('p-'+x).classList.toggle('on',x===v)); const h={sale:['銷售確認單','BU-2-01-08-A'],order:['訂單確認書','BU-2-01-03-A'],spec:['規格庫','']}[v]||['報價單','BU-2-01-01-A']; $('hT').textContent=h[0]; $('hS').textContent=h[1]; window.scrollTo(0,0); }
 const Q=id=>D.quotes.find(x=>x.id===id);
 function askDirty(what,then){ if(!DIRTY) return then(); dlg('目前的內容還沒存檔','<p style="margin:0">'+what+'會放棄正在填的報價單，要繼續嗎？</p>','<button class="btn danger" data-act="yes">放棄並繼續</button><button class="btn" data-act="close">取消</button>'); askDirty.f=then; }
 document.addEventListener('click',e=>{
   const nv=e.target.closest('nav button'); if(nv&&READY) return go(nv.dataset.v);
   const b=e.target.closest('[data-act]'); if(!b||BUSY||b.disabled) return; const a=b.dataset.act, id=b.dataset.id, i=+b.dataset.i, I=F&&F.q.items;
-  if(orderAct(a,b)) return;
+  if(orderAct(a,b)||saleAct(a,b)) return;
   switch(a){
     case 'reload': return load(true); case 'close': return closeDlg(); case 'yes': { const f=askDirty.f; closeDlg(); if(!f.keep) DIRTY=false; return f(); }
     case 'save': return save(); case 'preview': return dlg('預覽（還沒存檔）　'+F.no,'<div class="pv">'+sheetHTML(quoteDoc(F.q,F.no))+'</div>','<button class="btn" data-act="close">關閉</button>');
@@ -730,7 +873,7 @@ document.addEventListener('click',e=>{
     case 'spDel': if(!b.dataset.sure){ b.dataset.sure=1; b.textContent='確定刪除？再按一次'; return; } { const k=SF.id; return act('cxSpecDel',{id:k},'','sErr',()=>{ D.specs=D.specs.filter(s=>s.id!==k); closeDlg(); vSpec(); toast('已刪除規格'); }); }
   }
 });
-document.addEventListener('input',e=>{ const t=e.target, k=t.dataset.k, f=t.dataset.f; if(orderInput(t)) return;
+document.addEventListener('input',e=>{ const t=e.target, k=t.dataset.k, f=t.dataset.f; if(orderInput(t)||saleInput(t)) return;
   if(t.id==='hq'){ HQ=t.value; return paintHist(); } if(t.id==='sq'){ SQ=t.value; return paintSpec(); } if(t.id==='pq'){ PICK.q=t.value; return paintPick(); }
   if(f){ const it=F.q.items[+t.closest('.it').dataset.i]; it[f]=f==='qty'||f==='price'?(t.value===''?'':+t.value):t.value; DIRTY=true; if(f==='desc') t.rows=ta(t.value); return totals(); }
   if(!k||!F) return; DIRTY=true; const q=F.q;
@@ -744,11 +887,11 @@ document.addEventListener('input',e=>{ const t=e.target, k=t.dataset.k, f=t.data
   if(k==='name'&&!q.custId){ const a=$('addCode'); if(a) a.textContent=newCode(); else custMsg(); }
 });
 /* 下拉選單只更新數字與表格，不重畫選單本身（Safari 會當掉，2026/12/24） */
-document.addEventListener('change',e=>{ const t=e.target; orderChange(t);
+document.addEventListener('change',e=>{ const t=e.target; orderChange(t); saleChange(t);
   if(t.id==='i_cur'){ F.q.cur=t.value; F.q.taxRate=t.value==='NTD'?5:0; $('i_tax').value=String(F.q.taxRate); DIRTY=true; totals(); }
   if(t.id==='i_tax'){ F.q.taxRate=+t.value; DIRTY=true; totals(); } if(t.id==='f_add') F.addCust=t.checked; if(t.id==='hym'){ HYM=t.value; paintHist(); } });
 $('dlg').addEventListener('cancel',e=>{ if(BUSY||SF) { e.preventDefault(); if(SF) toast('不要存請按「取消」'); } });
-window.addEventListener('beforeunload',e=>{ if(DIRTY||ODIRTY){ e.preventDefault(); e.returnValue=''; } });
+window.addEventListener('beforeunload',e=>{ if(DIRTY||ODIRTY||ADIRTY){ e.preventDefault(); e.returnValue=''; } });
 load();
 </script>
 </body>
