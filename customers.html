@@ -190,7 +190,7 @@ const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const badMail=e=>!!e&&!/^[^@\s,]+@[^@\s,]+\.[^@\s,]+$/.test(e);
 
 /* 客戶資料不存在瀏覽器裡：每次開頁都向雲端讀，沒有權限的人後端不會給 */
-let D={customers:[],records:[],me:{}}, READY=false, SEL='', LQ='', CQ='', RQ='', BUSY=false, FORM=null, DIRTY=false;
+let D={customers:[],records:[],me:{},reserved:{},voidNos:[],quoteIds:[]}, READY=false, SEL='', LQ='', CQ='', RQ='', BUSY=false, FORM=null, DIRTY=false;
 
 function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove('on'),2800); }
 
@@ -221,7 +221,7 @@ async function load(manual){
       if(/未知的指令/.test(d.error)) d.error='後端還沒更新，請稍後再試';
       throw new Error(d.error);
     }
-    D=d; READY=true; $('app').hidden=false; $('lock').hidden=true;
+    D=Object.assign({reserved:{},voidNos:[],quoteIds:[]},d); READY=true; $('app').hidden=false; $('lock').hidden=true;
     $('net').innerHTML='<span class="tag ok">已同步</span>';
     paint(); if(manual) toast('已重新讀取');
   }catch(e){ if(e&&e.stop) return;
@@ -240,11 +240,14 @@ const custSort=(a,b)=>a.code.localeCompare(b.code,'en',{numeric:true})||a.name.l
 function dupCodes(){ const n={}; D.customers.forEach(c=>{ const k=norm(c.code); (n[k]=n[k]||[]).push(c); }); return Object.keys(n).filter(k=>n[k].length>1).map(k=>[k,n[k]]); }
 function fuzzy(q){ const k=norm(q); return !k?[]:D.customers.filter(c=>norm(c.code).startsWith(k)||norm(c.name).includes(k)||norm(c.taxId)===k||c.contacts.some(x=>norm(x.name).includes(k))).sort(custSort); }
 /* 下一個可用編號：同英文字首的最大號＋1 */
+const hasQuote=id=>D.quoteIds.includes(id);
+/* 公司客戶編號表上已經給了別家的編號 */
+const takenBy=(code,name)=>{ const o=D.reserved[norm(code)]; return o&&o.replace(/\s/g,'').toUpperCase()!==String(name||'').replace(/\s/g,'').toUpperCase()?o:''; };
 function nextCode(pre){ pre=(norm(pre).match(/^[A-Z]{2,4}/)||['TW'])[0]; let max=0,w=3;
-  D.customers.forEach(c=>{ const m=norm(c.code).match(/^([A-Z]+)(\d+)$/); if(m&&m[1]===pre){ max=Math.max(max,+m[2]); w=Math.max(w,m[2].length); } });
+  D.customers.map(c=>c.code).concat(Object.keys(D.reserved)).forEach(c=>{ const m=norm(c).match(/^([A-Z]+)(\d+)$/); if(m&&m[1]===pre){ max=Math.max(max,+m[2]); w=Math.max(w,m[2].length); } });
   return pre+String(max+1).padStart(w,'0'); }
 function nextQuote(date){ const pre='Q'+String(date).replace(/\D/g,'').slice(0,6); let max=0;
-  D.records.forEach(r=>{ const s=norm(r.quoteNo); if(s.startsWith(pre)&&/^\d{3,}$/.test(s.slice(pre.length))) max=Math.max(max,+s.slice(pre.length)); });
+  D.records.map(r=>r.quoteNo).concat(D.voidNos).forEach(x=>{ const s=norm(x); if(s.startsWith(pre)&&/^\d{3,}$/.test(s.slice(pre.length))) max=Math.max(max,+s.slice(pre.length)); });
   return pre+String(max+1).padStart(3,'0'); }
 
 /* ---------- 畫面 ---------- */
@@ -265,14 +268,14 @@ function vLookup(){
   if(hit.length>1) return box.innerHTML='<div class="found"><span class="tag warn">編號重複</span>　'+esc(q)+' 有 '+hit.length+' 家客戶，請選一家：'+pickBox(hit,'pick')+'</div>';
   const f=fuzzy(q).slice(0,8);
   box.innerHTML='<div class="found">'+(f.length?'<span class="mut">符合的客戶：</span>'+pickBox(f,'pick')
-    :'<span class="mut">沒有「'+esc(LQ.trim())+'」這個客戶。</span>'+(D.me.write?'　<button class="btn sm" data-act="add" data-code="'+esc(q)+'">＋ 新增客戶</button>':''))+'</div>';
+    :'<span class="mut">'+(D.reserved[q]?'<b class="mono">'+esc(q)+'</b> 在公司編號表上是「'+esc(D.reserved[q])+'」，客戶清單還沒有這家的資料。':'沒有「'+esc(LQ.trim())+'」這個客戶。')+'</span>'+(D.me.write?'　<button class="btn sm" data-act="add" data-code="'+esc(q)+'">＋ 新增客戶</button>':''))+'</div>';
 }
 function cardOf(c){
   const row=(k,v,cp)=>'<span class="k">'+k+'</span><span class="v">'+(v||'<span class="mut">—</span>')+'</span><span>'+(cp?'<button class="cp" data-act="copy" data-v="'+esc(cp)+'">複製</button>':'')+'</span>';
   const rs=recsOf(c.id);
   return '<div class="found"><div class="top"><b class="mono" style="font-size:16px">'+esc(c.code)+'</b><b class="nm">'+esc(c.name)+'</b><span class="grow"></span>'+
     '<button class="btn sm" data-act="copyall" data-id="'+esc(c.id)+'">複製全部資料</button>'+
-    (D.me.write?'<button class="btn sm" data-act="edit" data-id="'+esc(c.id)+'">編輯客戶</button><button class="btn sm pri" data-act="recadd" data-id="'+esc(c.id)+'">＋ 新增報價／訂單</button>':'')+'</div>'+
+    (D.me.write?'<button class="btn sm" data-act="edit" data-id="'+esc(c.id)+'">編輯客戶</button><button class="btn sm pri" data-act="quote" data-id="'+esc(c.id)+'">＋ 開報價單</button>':'')+'</div>'+
     '<div class="info">'+row('公司名稱',esc(c.name),c.name)+row('統一編號',esc(c.taxId),c.taxId)+row('地址',esc(c.address),c.address)+
     (c.contacts.length?c.contacts:[{}]).map((x,i)=>row('聯絡人'+(c.contacts.length>1?' '+(i+1):''),
       x.name||x.phone||x.email?esc(x.name||'')+(x.phone?'<small>'+esc(x.phone)+'</small>':'')+(x.email?'<small>'+esc(x.email)+'</small>'+(badMail(x.email)?'　<span class="tag warn">Email 格式有誤</span>':''):''):'',
@@ -302,12 +305,12 @@ function recFiltered(){ const k=norm(RQ); return D.records.filter(r=>!k||norm([r
 function vRec(){
   if(!$('rq')) $('v-rec').innerHTML='<div class="card"><h2>報價／訂單紀錄 <span class="sub" id="rCnt"></span></h2>'+
     '<div class="row" style="margin-bottom:10px"><div class="grow"><input type="search" id="rq" placeholder="搜尋單號 / 客戶編號 / 公司 / 產品 / 類別 / 備註…"></div>'+
-    '<button class="btn pri" id="btnRec" data-act="recadd">＋ 新增報價／訂單</button><button class="btn" data-act="xlsRec">匯出 Excel</button></div><div id="recTbl"></div></div>';
-  $('btnRec').hidden=!D.me.write;
+    '<a class="btn pri" id="btnRec" href="quote.html" style="text-decoration:none">＋ 開報價單</a><button class="btn" id="btnRec2" data-act="recadd" title="只登錄紀錄，不產生報價單檔案">補登紀錄</button><button class="btn" data-act="xlsRec">匯出 Excel</button></div><div id="recTbl"></div></div>';
+  $('btnRec').hidden=$('btnRec2').hidden=!D.me.write;
   const l=recFiltered();
   $('rCnt').textContent='共 '+D.records.length+' 筆，已成單 '+D.records.filter(r=>r.orderNo).length+' 筆'+(RQ.trim()?'；符合 '+l.length+' 筆':'');
   $('recTbl').innerHTML=l.length?'<div class="tblwrap" style="max-height:68vh"><table class="cl"><thead><tr><th>報價單號</th><th>客戶</th><th>產品</th><th class="num">數量</th><th class="num">單價</th><th class="num">未稅／含稅</th><th>訂單單號</th><th>交貨／發票</th><th>類別</th><th>備註</th></tr></thead><tbody>'+
-    l.map(r=>'<tr data-act="recedit" data-id="'+esc(r.id)+'"><td class="mono"><b>'+esc(r.quoteNo)+'</b><span class="sub2">'+esc(r.quoteDate)+'<br>有效至 '+esc(r.quoteUntil||'—')+'</span></td>'+
+    l.map(r=>'<tr data-act="recedit" data-id="'+esc(r.id)+'"><td class="mono"><b>'+esc(r.quoteNo)+'</b><span class="sub2">'+esc(r.quoteDate)+'<br>有效至 '+esc(r.quoteUntil||'—')+'</span>'+(hasQuote(r.id)?'<button class="cp" data-act="openq" data-id="'+esc(r.id)+'" style="padding-left:0">開啟報價單 →</button>':'')+'</td>'+
       '<td><b class="mono">'+esc(r.code)+'</b> '+esc(r.name)+'<span class="sub2">'+esc(r.contact)+'</span></td><td class="prod">'+esc(r.prodZh||r.prodEn)+'<span class="sub2">'+esc(r.desc)+'</span></td>'+
       '<td class="num">'+nf(r.qty)+' '+esc(r.unit)+'</td><td class="num">'+nf(r.price)+'<span class="sub2">'+esc(r.cur)+'</span></td><td class="num">'+nf(r.net)+'<span class="sub2">'+nf(r.gross)+'</span></td>'+
       '<td class="mono">'+(r.orderNo?esc(r.orderNo)+'<span class="sub2">'+esc(r.orderDate)+'</span>':'<span class="tag gray">未成單</span>')+'</td><td class="nw">'+esc(r.due||'—')+'<span class="sub2">'+esc(r.invoice||'—')+'</span></td>'+
@@ -329,7 +332,7 @@ const foot=(isNew,label)=>(isNew?'':'<button class="btn danger" type="button" da
 
 function ctRow(x){ x=x||{}; return '<div class="ct"><input type="text" class="c_n" placeholder="姓名" value="'+esc(x.name)+'"><input type="text" class="c_p" placeholder="電話" value="'+esc(x.phone)+'"><input type="text" class="c_e" placeholder="Email" value="'+esc(x.email)+'"><button class="btn sm" type="button" data-act="ctdel" title="移除這位聯絡人">✕</button></div>'; }
 function custForm(c,code){
-  const isNew=!c; c=c||{id:newId('C'),code:code&&/^[A-Z]{2,4}\d{3,5}$/.test(code)?code:nextCode(code),name:'',taxId:'',address:'',contacts:[{}],note:''};
+  const isNew=!c; c=c||{id:newId('C'),code:code&&/^[A-Z]{2,4}\d{3,5}$/.test(code)?code:nextCode(code),name:D.reserved[code]||'',taxId:'',address:'',contacts:[{}],note:''};
   FORM={type:'cust',isNew:isNew,id:c.id,baseAt:c.at};
   dlg(isNew?'新增客戶':'編輯客戶　'+c.code,
     '<div class="f3">'+fld('客戶編號 <i>*</i>'+(isNew?'<em>已帶入下一個可用編號</em>':''),inp('f_code',c.code,'maxlength="9" style="text-transform:uppercase"')+'<div class="hint" id="codeHint"></div>')+
@@ -339,7 +342,7 @@ function custForm(c,code){
     fld('備註','<textarea id="f_note" rows="2">'+esc(c.note)+'</textarea>'),foot(isNew,isNew?'新增客戶':'儲存'));
   codeHint(); $(isNew?'f_name':'f_code').focus();
 }
-function codeHint(){ const h=$('codeHint'); if(!h) return; const v=norm(val('f_code')), o=D.customers.find(c=>norm(c.code)===v&&c.id!==FORM.id);
+function codeHint(){ const h=$('codeHint'); if(!h) return; const v=norm(val('f_code')), me=custOf(FORM.id), t=me&&norm(me.code)===v?'':takenBy(v,val('f_name')), o=D.customers.find(c=>norm(c.code)===v&&c.id!==FORM.id)||(t?{name:t}:null);
   h.innerHTML=o?'<span style="color:var(--bad)">已經是「'+esc(o.name)+'」在用；下一個可用 '+esc(nextCode(v))+'</span>':(v&&!/^[A-Z]{2,4}\d{3,5}$/.test(v)?'格式像 '+esc(nextCode(v)):''); }
 async function saveCust(){
   const p={id:FORM.id,isNew:FORM.isNew,baseAt:FORM.isNew?undefined:FORM.baseAt,code:norm(val('f_code')),name:val('f_name'),taxId:val('f_tax'),address:val('f_addr'),note:val('f_note'),
@@ -354,14 +357,14 @@ async function saveCust(){
 /* 報價／訂單：打客戶編號就帶出客戶資料；單號、有效日、金額自動帶，手動改過的欄位不再覆蓋 */
 function recForm(r,custId){
   const isNew=!r, today=ymd(new Date());
-  r=r||{id:newId('R'),custId:custId||'',quoteDate:today,quoteUntil:addDays(today,30),quoteNo:nextQuote(today),qty:1,unit:'套',cur:'NTD'};
+  r=r||{id:newId('R'),custId:custId||'',quoteDate:today,quoteUntil:addDays(today,14),quoteNo:nextQuote(today),qty:1,unit:'套',cur:'NTD'};
   const c=custOf(r.custId), g=(k)=>esc(r[k]==null?'':r[k]);
   FORM={type:'rec',isNew:isNew,id:r.id,baseAt:r.at,custId:r.custId,touch:{}};
   if(!isNew){ const T=FORM.touch; T.quoteNo=T.quoteUntil=T.contact=1; if(r.orderNo) T.orderNo=1; if(r.orderUntil) T.orderUntil=1;
     if(r.net!=null&&r.net!==calcNet(r.qty,r.price)) T.net=1; if(r.gross!=null&&Math.abs(r.gross-calcGross(r.net,r.cur))>0.01) T.gross=1; }
   const dt=(id,k)=>'<input type="date" id="'+id+'" value="'+toIso(r[k])+'">', nm=(id,k)=>'<input type="number" step="any" id="'+id+'" value="'+g(k)+'">';
   dlg(isNew?'新增報價／訂單':'編輯報價／訂單　'+r.quoteNo,
-    '<div class="f3">'+fld('客戶編號 <i>*</i>',inp('r_code',c?c.code:'','list="dlCust" placeholder="例 TW001" style="text-transform:uppercase;font-weight:600"'))+'</div><div id="r_cust"></div>'+
+    '<div class="f3">'+fld('客戶編號 <i>*</i>',inp('r_code',c?c.code:r.code||'','list="dlCust" placeholder="例 TW001" style="text-transform:uppercase;font-weight:600"'))+'</div><div id="r_cust"></div>'+
     '<div class="f3">'+fld('聯絡人',inp('r_contact',g('contact')?r.contact:'','list="dlCt"')+'<datalist id="dlCt"></datalist>')+fld('電話',inp('r_phone',r.phone||''))+fld('郵件',inp('r_email',r.email||''))+'</div>'+
     '<h3>報價</h3><div class="f3">'+fld('報價日期 <i>*</i>',dt('r_qd','quoteDate'))+fld('報價單號'+(isNew?'<em>自動取號</em>':''),inp('r_qn',r.quoteNo))+fld('報價有效至',dt('r_qu','quoteUntil'))+'</div>'+
     '<div class="f2">'+fld('產品名稱（中文）',inp('r_zh',r.prodZh||'','list="dlProd"'))+fld('產品名稱（英文）',inp('r_en',r.prodEn||''))+'</div>'+fld('產品敘述（中文）',inp('r_ds',r.desc||'','list="dlDesc"'))+
@@ -369,6 +372,9 @@ function recForm(r,custId){
     '<div class="f4">'+fld('未稅金額<em>數量×單價</em>',nm('r_net','net'))+fld('含稅金額<em>NTD 加 5%</em>',nm('r_gross','gross'))+fld('類別',inp('r_kind',r.kind||'','list="dlKind"'))+'</div>'+
     '<h3>訂單（還沒成單可以留空）</h3><div class="f3">'+fld('訂單日期',dt('r_od','orderDate'))+fld('訂單單號',inp('r_on',r.orderNo||''))+fld('訂單有效',dt('r_ou','orderUntil'))+'</div>'+
     '<div class="f3">'+fld('預計交貨日',dt('r_due','due'))+fld('發票日',dt('r_inv','invoice'))+'</div>'+fld('備註','<textarea id="r_note" rows="2">'+esc(r.note)+'</textarea>'),foot(isNew,isNew?'新增':'儲存'));
+  if(hasQuote(r.id)){ FORM.locked=1; ['r_code','r_contact','r_phone','r_email','r_qd','r_qn','r_qu','r_zh','r_ds','r_qty','r_unit','r_cur','r_price','r_net','r_gross'].forEach(i=>$(i).readOnly=true);
+    $('dlgBody').insertAdjacentHTML('afterbegin','<div class="ro-banner">這筆是由報價單建立的，報價內容請到報價單修改；這裡可以填訂單、交貨、發票、類別與備註。 <button class="cp" type="button" data-act="openq" data-id="'+esc(r.id)+'">開啟報價單 →</button></div>'); const x=$('dlgFoot').querySelector('[data-act=del]'); if(x) x.remove(); }
+  if(!isNew&&!r.custId) FORM.free=r;
   paintRecCust(false); if(isNew&&c) fillContact(c); (c?$('r_zh'):$('r_code')).focus();
 }
 const calcNet=(q,p)=>q===''||p===''||q==null||p==null||isNaN(q)||isNaN(p)?null:Math.round(q*p*100)/100;
@@ -377,6 +383,7 @@ function fillContact(c){ if(FORM.touch.contact) return; const m=c.contacts[0]||{
 function paintRecCust(fill){
   const box=$('r_cust'), q=norm(val('r_code')), cur=custOf(FORM.custId); let c=cur&&norm(cur.code)===q?cur:null, hit=[];
   if(!c){ hit=byCode(q); c=hit.length===1?hit[0]:null; FORM.custId=c?c.id:''; }
+  if(!c&&FORM.free&&q===norm(FORM.free.code)){ box.innerHTML='<div class="auto no"><b>'+esc(FORM.free.name)+'</b>　這家不在客戶清單</div>'; return; }
   if(c){ box.innerHTML='<div class="auto"><b>'+esc(c.name)+'</b>　統編 '+esc(c.taxId||'—')+'<br>'+esc(c.address||'（沒有地址）')+'</div>';
     $('dlCt').innerHTML=c.contacts.map(x=>'<option value="'+esc(x.name)+'">'+esc([x.phone,x.email].filter(Boolean).join('　'))+'</option>').join(''); if(fill){ FORM.touch.contact=0; fillContact(c); } return; }
   if(fill&&!FORM.touch.contact) ['r_contact','r_phone','r_email'].forEach(i=>$(i).value='');
@@ -384,12 +391,12 @@ function paintRecCust(fill){
 }
 function recAuto(id){
   const T=FORM.touch, set=(k,el,v)=>{ if(!T[k]) $(el).value=v==null?'':v; }, qd=fromIso(val('r_qd')), od=fromIso(val('r_od'));
-  if(id==='r_qd'&&qd){ set('quoteUntil','r_qu',toIso(addDays(qd,30))); set('quoteNo','r_qn',nextQuote(qd)); }
+  if(id==='r_qd'&&qd){ set('quoteUntil','r_qu',toIso(addDays(qd,14))); set('quoteNo','r_qn',nextQuote(qd)); }
   if(['r_od','r_qd','r_qn'].includes(id)){ set('orderNo','r_on',od&&/^Q/i.test(val('r_qn'))?'O'+val('r_qn').slice(1):''); set('orderUntil','r_ou',toIso(od)); }
   if(['r_qty','r_price','r_cur','r_net'].includes(id)){ const n=calcNet(val('r_qty'),val('r_price')); set('net','r_net',n); set('gross','r_gross',calcGross(val('r_net'),val('r_cur'))); }
 }
 async function saveRec(){
-  if(!FORM.custId) return fail(byCode(val('r_code')).length>1?'這個編號有兩家以上的客戶，請先選一家':'請輸入正確的客戶編號');
+  if(!FORM.custId&&!(FORM.free&&norm(val('r_code'))===norm(FORM.free.code))) return fail(byCode(val('r_code')).length>1?'這個編號有兩家以上的客戶，請先選一家':'請輸入正確的客戶編號');
   const num=i=>val(i)===''?null:+val(i), p={id:FORM.id,isNew:FORM.isNew,baseAt:FORM.isNew?undefined:FORM.baseAt,autoNo:FORM.isNew&&!FORM.touch.quoteNo,custId:FORM.custId,
     contact:val('r_contact'),phone:val('r_phone'),email:val('r_email'),quoteNo:norm(val('r_qn')),quoteDate:fromIso(val('r_qd')),quoteUntil:fromIso(val('r_qu')),
     orderNo:norm(val('r_on')),orderDate:fromIso(val('r_od')),orderUntil:fromIso(val('r_ou')),prodZh:val('r_zh'),prodEn:val('r_en'),desc:val('r_ds'),qty:num('r_qty'),unit:val('r_unit'),
@@ -428,6 +435,7 @@ document.addEventListener('click',e=>{
   if(a==='copyall'){ const c=custOf(id); copy(['客戶編號：'+c.code,'公司名稱：'+c.name,'統一編號：'+c.taxId,'地址：'+c.address].concat(c.contacts.map(x=>'聯絡人：'+[x.name,x.phone,x.email].filter(Boolean).join('　'))).join('\n'),'已複製 '+c.code+' 全部資料'); }
   if(a==='pick'||a==='show') show(custOf(id),a==='show');
   if(a==='add') custForm(null,b.dataset.code); if(a==='edit') custForm(custOf(id));
+  if(a==='quote') location.href='quote.html?cust='+encodeURIComponent(id); if(a==='openq') location.href='quote.html?id='+encodeURIComponent(id);
   if(a==='recadd') recForm(null,id); if(a==='recedit'&&D.me.write) recForm(D.records.find(r=>r.id===id));
   if(a==='recpick'){ const c=custOf(id); FORM.custId=c.id; $('r_code').value=c.code; paintRecCust(false); FORM.touch.contact=0; fillContact(c); }
   if(a==='ctadd'){ $('cts').insertAdjacentHTML('beforeend',ctRow()); $('cts').lastElementChild.querySelector('input').focus(); }
@@ -439,7 +447,7 @@ const TOUCH={r_qn:'quoteNo',r_qu:'quoteUntil',r_on:'orderNo',r_ou:'orderUntil',r
 document.addEventListener('input',e=>{ const id=e.target.id;
   if(id==='lk'){ LQ=e.target.value; return vLookup(); } if(id==='cq'){ CQ=e.target.value; return vList(); } if(id==='rq'){ RQ=e.target.value; return vRec(); }
   if(!FORM) return; DIRTY=true;
-  if(id==='f_code') codeHint(); if(FORM.type!=='rec') return;
+  if(id==='f_code'||id==='f_name') codeHint(); if(FORM.type!=='rec') return;
   if(id==='r_code') return paintRecCust(true);
   if(TOUCH[id]) FORM.touch[TOUCH[id]]=e.target.value.trim()!==''?1:0;
   if(id==='r_contact'){ const c=custOf(FORM.custId), x=c&&c.contacts.find(k=>k.name===e.target.value); if(x){ $('r_phone').value=x.phone||''; $('r_email').value=x.email||''; } }
@@ -447,7 +455,7 @@ document.addEventListener('input',e=>{ const id=e.target.id;
 });
 $('dlg').addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.tagName==='INPUT') e.preventDefault(); });
 $('dlg').addEventListener('cancel',e=>{ e.preventDefault(); if(BUSY) return; if(DIRTY){ toast('內容還沒儲存；不要存請按「取消」'); return; } closeDlg(); });
-load();
+load().then(()=>{ if(location.hash==='#rec') go('rec'); });
 </script>
 </body>
 </html>

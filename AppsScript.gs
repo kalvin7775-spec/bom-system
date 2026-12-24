@@ -5,6 +5,7 @@
  *  資料表（沒有會自動建立）：
  *    料號主檔 / BOM主檔 / BOM明細 / 異動紀錄 / 系統 / 使用者 / 庫存異動 / 產品批序號 / 訂單追蹤 / 檢收單
  *    製造命令單 / 工單成套發 / 客戶清單 / 客戶報價訂單 / 客戶異動紀錄
+ *    報價單 / 報價單設定 / 產品規格
  *
  *  部署：部署 → 新增部署作業 → 類型「網頁應用程式」
  *        執行身分：我　　存取權：擁有 Google 帳戶的任何人 或 所有人
@@ -2253,7 +2254,7 @@ const CACHE_TTL   = 1200;      // 秒；最長 21600
 const CACHE_CHUNK = 90000;     // CacheService 單一值上限 100KB，切小一點
 /* 純讀取的指令：執行後不必清快取。不在這張表裡的一律視為可能寫入 */
 const CACHE_READ_ACTIONS = {ping:1, me:1, load:1, loadItems:1, loadEcr:1, loadPr:1, loadGr:1,
-  loadShip:1, loadPo:1, loadMfg:1, loadBomLite:1, loadSerial:1, listUsers:1, otLoad:1, login:1, loadAsset:1, cxLoad:1};
+  loadShip:1, loadPo:1, loadMfg:1, loadBomLite:1, loadSerial:1, listUsers:1, otLoad:1, login:1, loadAsset:1, cxLoad:1, cxQuoteLoad:1};
 
 function cacheGen_(){
   const c = CacheService.getScriptCache();
@@ -3137,6 +3138,7 @@ function cxRoute(action, auth, body){
   if(!cxAllowed(auth)) return {error:'「業務相關」僅限授權人員，你的帳號沒有權限。', denied:true, noSales:true};
   const p = body.payload || {};
   if(action === 'cxLoad')   return cxLoad(auth);
+  if(action === 'cxQuoteLoad') return cxQuoteLoad(auth);
   if(action === 'cxAccess') return cxAccess(auth, p);
   if(!canWrite(auth.role)) return {error:'你的權限為「唯讀」，不能修改客戶資料。', denied:true};
   const lock = LockService.getScriptLock();
@@ -3148,6 +3150,11 @@ function cxRoute(action, auth, body){
     if(action === 'cxRecSave') r = cxRecSave(auth, p);
     if(action === 'cxRecDel')  r = cxRecDel(auth, p);
     if(action === 'cxImport')  r = cxImport(auth, p);
+    if(action === 'cxQuoteSave') r = cxQuoteSave(auth, p);
+    if(action === 'cxQuoteDel')  r = cxQuoteDel(auth, p);
+    if(action === 'cxSpecSave')  r = cxSpecSave(auth, p);
+    if(action === 'cxSpecDel')   r = cxSpecDel(auth, p);
+    if(action === 'cxCfgSet')    r = cxCfgSet(auth, p);
     SpreadsheetApp.flush();
     return r;
   } finally { lock.releaseLock(); }
@@ -3212,6 +3219,8 @@ function cxRowOf(key, obj){
 }
 function cxFormat(sh, key, at, n){
   sh.getRange(at,1,n,HEAD[key].length).setNumberFormat('@');
+  if(key === 'cxQuote') ['未稅金額','營業稅','總計'].forEach(function(h){
+    sh.getRange(at, HEAD.cxQuote.indexOf(h)+1, n, 1).setNumberFormat('General'); });
   if(key === 'custRec') ['qty','price','net','gross'].forEach(function(k){
     sh.getRange(at, HEAD.custRec.indexOf(CX_REC[k])+1, n, 1).setNumberFormat('General'); });
 }
@@ -3222,7 +3231,9 @@ function cxLog(auth, what, target, before){
 }
 function cxLoad(auth){
   return {ok:true, me:{name:auth.name, admin:isAdmin(auth.role), write:canWrite(auth.role)},
-          customers: rows('cust').map(cxFromCust), records: rows('custRec').map(cxFromRec)};
+          customers: rows('cust').map(cxFromCust), records: rows('custRec').map(cxFromRec),
+          reserved: cxReserved(), voidNos: cxVoidNos(),
+          quoteIds: rows('cxQuote').map(function(r){ return cxStr(r['報價ID']); })};
 }
 
 /* ---------- 客戶 ---------- */
@@ -3255,6 +3266,8 @@ function cxSave(auth, p){
   if(!old || cxStr(old['客戶編號']).toUpperCase() !== c.code){
     const dup = all.find(function(r){ return String(r['客戶ID']).trim() !== id && cxStr(r['客戶編號']).toUpperCase() === c.code; });
     if(dup) return {error:'客戶編號 '+c.code+' 已經是「'+dup['公司名稱']+'」在用，請換一個編號', dup:true};
+    const owner = cxReserved()[c.code];
+    if(owner && !cxSameName(owner, c.name)) return {error:'客戶編號 '+c.code+' 在公司的客戶編號表上是「'+owner+'」，請換一個編號', dup:true};
   }
   const now = cxNow();
   const meta = old ? {cb:old['建立者'], ca:fmtTS(old['建立時間']), mb:auth.name, ma:now}
@@ -3303,34 +3316,43 @@ function cxRecRow(id, custId, cust, o, meta){
   return r;
 }
 /* 報價單號：Q＋西元年月＋3 碼流水號，取該月最大號＋1 */
-function cxNextQuote(ymd, all){
+function cxNextQuote(ymd, all, voids){
   const pre = 'Q' + String(ymd).replace(/\D/g,'').slice(0,6);
   let max = 0;
   all.forEach(function(r){ const s = cxStr(r['報價單號']).toUpperCase();
     if(s.indexOf(pre) === 0 && /^\d{3,}$/.test(s.slice(pre.length))) max = Math.max(max, parseInt(s.slice(pre.length),10)); });
-  return pre + ('00'+(max+1)).slice(-3);
+  (voids||[]).forEach(function(s){ if(s.indexOf(pre) === 0) max = Math.max(max, parseInt(s.slice(pre.length),10)||0); });
+  return pre + (max < 999 ? ('00'+(max+1)).slice(-3) : String(max+1));
 }
 function cxRecSave(auth, p){
   const id = cxStr(p.id,40), custId = cxStr(p.custId,40), o = cxCleanRec(p);
   if(!/^[A-Za-z0-9-]{4,40}$/.test(id)) return {error:'資料格式錯誤，請重新整理頁面再試'};
   const cr = rows('cust').find(function(r){ return String(r['客戶ID']).trim() === custId; });
-  if(!cr) return {error:'請先輸入正確的客戶編號'};
   const bad = Object.keys(CX_DATE).filter(function(k){ return o[k] && !/^\d{4}\/\d{2}\/\d{2}$/.test(o[k]); });
   if(bad.length) return {error:'「'+CX_REC[bad[0]]+'」日期格式要像 2026/12/24'};
   if(!o.quoteDate) return {error:'「報價日期」必填'};
   if(!o.prodZh && !o.prodEn && !o.desc) return {error:'請填產品名稱或產品敘述'};
   const all = rows('custRec'), row = cxFindRow('custRec', id);
   const old = all.find(function(r){ return String(r['紀錄ID']).trim() === id; }) || null;
+  /* 由報價單建立、當時沒有連結客戶的紀錄，之後仍可補訂單資料 */
+  const free = !cr && old && !custId && !cxStr(old['客戶ID']);
+  if(!cr && !free) return {error:'請先輸入正確的客戶編號'};
   if(p.isNew && old) return {ok:true, record:cxFromRec(old), repeated:true};
+  /* 有報價單的紀錄：報價內容以報價單為準，這裡只改訂單、交貨、發票等欄位 */
+  if(old && cxFindRow('cxQuote', id) > 0){
+    const keep = cxCleanRec(cxFromRec(old));
+    ['contact','phone','email','quoteNo','quoteDate','quoteUntil','prodZh','desc','qty','unit','cur','price','net','gross'].forEach(function(k){ o[k] = keep[k]; });
+    if(custId !== cxStr(old['客戶ID'])) return {error:'這筆是由報價單建立的，要換客戶請到報價單修改'};
+  }
   if(!p.isNew && !old) return {error:'這筆紀錄已經被刪除，請按 ↻ 重新讀取'};
   if(old && p.baseAt !== undefined && String(p.baseAt) !== fmtTS(old['修改時間']||old['建立時間']))
     return {error:'這筆資料剛被「'+(old['修改者']||old['建立者'])+'」改過，請按 ↻ 重新讀取後再改', conflict:true};
   const asked = o.quoteNo;
   if(!o.quoteNo || (p.isNew && p.autoNo)){               /* 自動取號一律在鎖裡重算，兩人同時新增也不會撞號 */
-    o.quoteNo = cxNextQuote(o.quoteDate, all);
+    o.quoteNo = cxNextQuote(o.quoteDate, all, cxVoidNos());
     if(o.orderNo && asked && o.orderNo === 'O'+asked.slice(1)) o.orderNo = 'O'+o.quoteNo.slice(1);
   }
-  const now = cxNow(), cust = cxFromCust(cr);
+  const now = cxNow(), cust = cr ? cxFromCust(cr) : {code:cxStr(old['客戶編號']), name:cxStr(old['公司名稱'])};
   const meta = old ? {cb:old['建立者'], ca:fmtTS(old['建立時間']), mb:auth.name, ma:now}
                    : {cb:auth.name, ca:now, mb:auth.name, ma:now};
   cxLog(auth, old ? '修改報價訂單' : '新增報價訂單', o.quoteNo+' '+cust.code+' '+cust.name, old ? cxFromRec(old) : null);
@@ -3341,6 +3363,7 @@ function cxRecSave(auth, p){
 function cxRecDel(auth, p){
   const id = cxStr(p.id,40), row = cxFindRow('custRec', id);
   if(row < 0) return {error:'找不到這筆紀錄，可能已經被刪除'};
+  if(cxFindRow('cxQuote', id) > 0) return {error:'這筆有報價單，請到「報價單 → 歷史紀錄」刪除'};
   const old = cxFromRec(rows('custRec').find(function(r){ return String(r['紀錄ID']).trim() === id; }));
   cxLog(auth, '刪除報價訂單', old.quoteNo+' '+old.code+' '+old.name, old);
   sheet('custRec').deleteRow(row);
@@ -3373,4 +3396,209 @@ function cxImport(auth, p){
   });
   cxLog(auth, '整批匯入', cs.length+' 家客戶、'+rs.length+' 筆報價訂單', null);
   return {ok:true, customers:cs.length, records:rs.length};
+}
+
+/* ============================================================
+   業務相關 → 報價單 BU-2-01-01-A、規格庫（quote.html）2026-12-24
+   報價單：一張一列，「資料JSON」存完整內容（含當時的條款），才能原樣重新匯出 Word／PDF。
+           存檔時同步寫進「客戶報價訂單」（同一個 ID），所以單號和原本的報價紀錄連號。
+   報價單設定：公司資料、條款、銀行帳號、印章圖。這些不可寫進公開的網頁或這支程式。
+   產品規格：可在網頁上維護，做報價單時挑選帶入。
+   ============================================================ */
+SH.cxQuote = '報價單';
+SH.cxCfg   = '報價單設定';
+SH.cxSpec  = '產品規格';
+HEAD.cxQuote = ['報價ID','報價單號','報價日期','報價有效期','客戶ID','客戶編號','客戶名稱','產品摘要','幣別',
+                '未稅金額','營業稅','總計','銷售人員','填表人','建立時間','修改者','修改時間','資料JSON'];
+HEAD.cxCfg   = ['項目','內容'];
+HEAD.cxSpec  = ['規格ID','分類','產品名稱(中文)','產品名稱(英文)','型號/料號','產品敘述(中文)','產品敘述(英文)',
+                '建立者','建立時間','修改者','修改時間'];
+/* 每張報價單都把當時的條款存一份，之後改設定不會動到舊單 */
+const CX_TERMS = ['公司名稱','統一編號','地址','電話','網址','付款方式','手續費說明','銀行帳戶','保固期限','簽章說明','結尾'];
+
+function cxText(v, max){       /* 多行文字：保留換行 */
+  return String(v===null||v===undefined?'':v).replace(/\r\n?/g,'\n').replace(/[\u00a0\u3000]/g,' ')
+    .replace(/[ \t]+$/gm,'').replace(/^\n+|\s+$/g,'').slice(0, max||4000);
+}
+function cxCfg(){ const o = {}; rows('cxCfg').forEach(function(r){ o[String(r['項目']).trim()] = String(r['內容']===null||r['內容']===undefined?'':r['內容']).replace(/^ (?==)/,''); }); return o; }
+/* 公司的客戶編號表：表上已經給某家公司的編號，就算客戶清單還沒建也不能給別家 */
+function cxReserved(cfg){ try{ return JSON.parse((cfg||cxCfg())['客戶編號表']||'{}') || {}; }catch(e){ return {}; } }
+function cxSameName(a, b){ const f = function(s){ return String(s||'').replace(/\s/g,'').toUpperCase(); }; return f(a) === f(b); }
+/* 刪掉的報價單號不再發出（從客戶異動紀錄裡找） */
+function cxVoidNos(){
+  return rows('custLog').filter(function(r){ return /^刪除報價/.test(String(r['動作'])); })
+    .map(function(r){ return String(r['對象']).trim().split(' ')[0]; }).filter(function(s){ return /^Q\d{9,}$/.test(s); });
+}
+function cxFromQuote(r){
+  let q = {}; try{ q = JSON.parse(String(r['資料JSON']||'{}')) || {}; }catch(e){ q = {}; }
+  return {id:cxStr(r['報價ID']), no:cxStr(r['報價單號']), maker:cxStr(r['填表人']), createdAt:fmtTS(r['建立時間']),
+          at:fmtTS(r['修改時間']||r['建立時間']), by:cxStr(r['修改者']||r['填表人']), q:q};
+}
+function cxFromSpec(r){
+  return {id:cxStr(r['規格ID']), cat:cxStr(r['分類']), nameZh:cxStr(r['產品名稱(中文)']), nameEn:cxStr(r['產品名稱(英文)']),
+          model:cxStr(r['型號/料號']), descZh:cxText(r['產品敘述(中文)']), descEn:cxText(r['產品敘述(英文)']),
+          at:fmtTS(r['修改時間']||r['建立時間']), by:cxStr(r['修改者']||r['建立者'])};
+}
+function cxQuoteLoad(auth){
+  const cfg = cxCfg(), recs = rows('custRec'), ord = {};
+  recs.forEach(function(r){ if(cxStr(r['訂單單號'])) ord[cxStr(r['紀錄ID'])] = cxStr(r['訂單單號']); });
+  const reserved = cxReserved(cfg); delete cfg['客戶編號表'];
+  return {ok:true, me:{name:auth.name, admin:isAdmin(auth.role), write:canWrite(auth.role)}, cfg:cfg, reserved:reserved,
+          customers:rows('cust').map(cxFromCust), specs:rows('cxSpec').map(cxFromSpec),
+          quotes:rows('cxQuote').map(cxFromQuote), orders:ord,
+          usedNos:recs.map(function(r){ return cxStr(r['報價單號']); }).concat(cxVoidNos())};
+}
+
+/* 金額一律由後端重算：小計＝數量×單價；合計＝小計加總－專案優惠；台幣稅額取整數 */
+function cxQuoteSum(q){
+  const r2 = function(n){ return Math.round((n + Number.EPSILON) * 100) / 100; };
+  const sum = r2((q.items||[]).reduce(function(s, it){ return s + (it.qty===''||it.price===''?0:r2(it.qty*it.price)); }, 0));
+  const net = r2(sum - (Number(q.discount)||0)), tax = net * (Number(q.taxRate)||0) / 100;
+  const t = q.cur === 'NTD' ? Math.round(tax + 1e-9) : r2(tax);
+  return {sum:sum, net:net, tax:t, total:r2(net + t)};
+}
+function cxCleanQuote(x){
+  x = x || {};
+  const n = function(v){ const k = numOrNull(v); return k===null ? '' : Math.round(k*10000)/10000; };
+  const q = {date:cxStr(x.date)?fmtDate(x.date):'', until:cxStr(x.until)?fmtDate(x.until):'', custId:cxStr(x.custId,40),
+    code:cxStr(x.code,20).toUpperCase(), name:cxStr(x.name,120), taxId:cxStr(x.taxId,30), address:cxStr(x.address,300),
+    shipTo:cxStr(x.shipTo,300), phone:cxStr(x.phone,80), contact:cxStr(x.contact,80), email:cxStr(x.email,120),
+    seller:cxStr(x.seller,60), sellerMail:cxStr(x.sellerMail,120), cur:cxStr(x.cur,10).toUpperCase()||'NTD',
+    taxRate:n(x.taxRate)||0, discount:n(x.discount)||0, ship:cxText(x.ship,600), other:cxText(x.other,600),
+    unit:cxStr(x.unit,20), kind:cxStr(x.kind,20), memo:cxStr(x.memo,1000)};
+  q.items = (Array.isArray(x.items)?x.items:[]).slice(0,20).map(function(it){
+    return {title:cxStr(it&&it.title,200), desc:cxText(it&&it.desc,4000), qty:n(it&&it.qty), price:n(it&&it.price)};
+  }).filter(function(it){ return it.title || it.desc || it.price !== ''; });
+  return q;
+}
+/* 敘述裡的小標題：下一行是「-」開頭、自己不是「-」開頭 */
+function cxHeads(desc){
+  const L = String(desc||'').split('\n').map(function(s){ return s.trim(); });
+  return L.filter(function(s, i){ return s && !/^[-－]/.test(s) && /^[-－]/.test(L[i+1]||''); });
+}
+function cxQuoteSave(auth, p){
+  const id = cxStr(p.id,40), q = cxCleanQuote(p.q);
+  if(!/^[A-Za-z0-9-]{4,40}$/.test(id)) return {error:'資料格式錯誤，請重新整理頁面再試'};
+  const oldRow = cxFindRow('cxQuote', id);
+  const oldR = rows('cxQuote').find(function(r){ return String(r['報價ID']).trim() === id; }) || null;
+  const old = oldR ? cxFromQuote(oldR) : null;
+  if(p.isNew && old) return {ok:true, quote:old, repeated:true};
+  if(!p.isNew && !old) return {error:'這張報價單已經被刪除，請按 ↻ 重新讀取'};
+  if(old && p.baseAt !== undefined && String(p.baseAt) !== old.at)
+    return {error:'這張報價單剛被「'+old.by+'」改過，請按 ↻ 重新讀取後再改', conflict:true};
+  const isD = function(s){ return /^\d{4}\/\d{2}\/\d{2}$/.test(s); };
+  if(!isD(q.date))  return {error:'「報價日期」必填，格式像 2026/12/24'};
+  if(!isD(q.until)) return {error:'「報價有效期」必填，格式像 2027/01/07'};
+  if(q.until < q.date) return {error:'「報價有效期」不能早於報價日期'};
+  if(!q.name) return {error:'「客戶名稱」必填'};
+  if(!q.items.length) return {error:'請至少填一項產品'};
+  if(!q.items.some(function(it){ return it.qty !== '' && it.price !== ''; })) return {error:'請填數量與單價'};
+  if(q.items.some(function(it){ return it.qty < 0 || it.price < 0; }) || q.discount < 0) return {error:'數量、單價、專案優惠不能是負數'};
+  const S = cxQuoteSum(q);
+  if(S.net < 0) return {error:'專案優惠不能大於產品合計'};
+
+  /* 客戶：清單裡有就連結；沒有可以手填，也可以順便加進客戶清單 */
+  let customer = null;
+  if(p.addCust && !q.custId){
+    const r = cxSave(auth, {id:p.addCust.id, isNew:true, code:p.addCust.code, name:q.name, taxId:q.taxId, address:q.address,
+                            contacts:[{name:q.contact, phone:q.phone, email:q.email}]});
+    if(r.error) return r;
+    customer = r.customer; q.custId = customer.id; q.code = customer.code;
+  } else if(q.custId){
+    const c = rows('cust').find(function(r){ return String(r['客戶ID']).trim() === q.custId; });
+    if(!c) return {error:'找不到這家客戶，請重新輸入客戶編號'};
+    q.code = cxFromCust(c).code;
+  }
+  const cfg = cxCfg(); q.terms = {};
+  CX_TERMS.forEach(function(k){ q.terms[k] = cfg[k] || ''; });
+  q.sum = S;
+
+  const all = rows('custRec'), now = cxNow();
+  const no = old ? old.no : cxNextQuote(q.date, all, cxVoidNos());
+  const meta = old ? {cb:old.maker, ca:old.createdAt, mb:auth.name, ma:now} : {cb:auth.name, ca:now, mb:auth.name, ma:now};
+  const json = JSON.stringify(q);
+  if(json.length > 45000) return {error:'內容太長，請精簡產品敘述或分成兩張報價單'};
+  const titles = q.items.map(function(it){ return it.title; }).filter(Boolean);
+  cxLog(auth, old ? '修改報價單' : '新增報價單', no+' '+q.code+' '+q.name, old ? old : null);
+  const row = {'報價ID':id, '報價單號':no, '報價日期':q.date, '報價有效期':q.until, '客戶ID':q.custId, '客戶編號':q.code,
+    '客戶名稱':q.name, '產品摘要':titles.join('、').slice(0,300), '幣別':q.cur, '未稅金額':S.net, '營業稅':S.tax, '總計':S.total,
+    '銷售人員':q.seller, '填表人':meta.cb, '建立時間':meta.ca, '修改者':meta.mb, '修改時間':meta.ma, '資料JSON':json};
+  cxPut('cxQuote', row, oldRow);
+
+  /* 同步到「報價／訂單紀錄」：只更新報價的部分，訂單、交貨、發票等欄位保留 */
+  const recRow = cxFindRow('custRec', id);
+  const oldRec = all.find(function(r){ return String(r['紀錄ID']).trim() === id; });
+  const o = cxCleanRec(oldRec ? cxFromRec(oldRec) : {});
+  const priced = q.items.filter(function(it){ return it.qty !== '' && it.price !== ''; });
+  const heads = [].concat.apply([], q.items.map(function(it){ return cxHeads(it.desc); }));
+  o.contact = q.contact; o.phone = q.phone; o.email = q.email;
+  o.quoteNo = no; o.quoteDate = q.date; o.quoteUntil = q.until;
+  o.prodZh = titles.join('、').slice(0,200); if(!oldRec) o.prodEn = '';
+  o.desc = (heads.length ? heads.join('+') : q.items.map(function(it){ return it.desc.replace(/\n/g,' '); }).filter(Boolean).join('；')).slice(0,1000);
+  if(priced.length === 1){ o.qty = priced[0].qty; o.price = priced[0].price; o.unit = q.unit; }
+  else { o.qty = 1; o.price = S.net; o.unit = '式'; }
+  o.cur = q.cur; o.net = S.net; o.gross = S.total;
+  /* 類別、備註：報價單這次沒改的話，保留在「報價／訂單紀錄」改過的內容 */
+  if(!(oldRec && old && old.q.kind === q.kind)) o.kind = q.kind;
+  if(!(oldRec && old && old.q.memo === q.memo)) o.note = q.memo;
+  cxPut('custRec', cxRecRow(id, q.custId, {code:q.code, name:q.name}, o, meta), recRow);
+  return {ok:true, quote:cxFromQuote(row), customer:customer};
+}
+/* 刪除報價單（僅管理員，比照領料單）：報價紀錄一起移除，單號不再發出 */
+function cxQuoteDel(auth, p){
+  if(!isAdmin(auth.role)) return {error:'只有管理員可以刪除已存檔的報價單', denied:true};
+  const id = cxStr(p.id,40), row = cxFindRow('cxQuote', id);
+  if(row < 0) return {error:'找不到這張報價單，可能已經被刪除'};
+  const old = cxFromQuote(rows('cxQuote').find(function(r){ return String(r['報價ID']).trim() === id; }));
+  const rec = rows('custRec').find(function(r){ return String(r['紀錄ID']).trim() === id; });
+  if(rec && cxStr(rec['訂單單號'])) return {error:'這張報價單已經成單（'+cxStr(rec['訂單單號'])+'），不能刪除'};
+  cxLog(auth, '刪除報價單', old.no+' '+old.q.code+' '+old.q.name+(cxStr(p.why)?'（'+cxStr(p.why)+'）':''), old);
+  sheet('cxQuote').deleteRow(row);
+  const rr = cxFindRow('custRec', id); if(rr > 0) sheet('custRec').deleteRow(rr);
+  return {ok:true, id:id, no:old.no};
+}
+
+/* ---------- 規格庫 ---------- */
+function cxSpecSave(auth, p){
+  const list = Array.isArray(p.list) ? p.list : [p], out = [];
+  for(let i=0;i<list.length;i++){
+    const x = list[i] || {}, id = cxStr(x.id,40);
+    if(!/^[A-Za-z0-9-]{4,40}$/.test(id)) return {error:'資料格式錯誤，請重新整理頁面再試'};
+    const s = {cat:cxStr(x.cat,20), nameZh:cxStr(x.nameZh,200), nameEn:cxStr(x.nameEn,200), model:cxStr(x.model,120),
+               descZh:cxText(x.descZh), descEn:cxText(x.descEn)};
+    if(!s.nameZh && !s.nameEn) return {error:'「產品名稱」必填'};
+    if(!s.descZh && !s.descEn) return {error:'「產品敘述」必填'};
+    const row = cxFindRow('cxSpec', id);
+    const oldR = row > 0 ? rows('cxSpec').find(function(r){ return String(r['規格ID']).trim() === id; }) : null;
+    if(x.isNew && oldR){ out.push(cxFromSpec(oldR)); continue; }
+    if(!x.isNew && !oldR) return {error:'這筆規格已經被刪除，請按 ↻ 重新讀取'};
+    if(oldR && x.baseAt !== undefined && String(x.baseAt) !== cxFromSpec(oldR).at)
+      return {error:'這筆規格剛被「'+cxFromSpec(oldR).by+'」改過，請按 ↻ 重新讀取後再改', conflict:true};
+    const now = cxNow();
+    const o = {'規格ID':id, '分類':s.cat, '產品名稱(中文)':s.nameZh, '產品名稱(英文)':s.nameEn, '型號/料號':s.model,
+      '產品敘述(中文)':s.descZh, '產品敘述(英文)':s.descEn, '建立者':oldR?oldR['建立者']:auth.name,
+      '建立時間':oldR?fmtTS(oldR['建立時間']):now, '修改者':auth.name, '修改時間':now};
+    if(oldR) cxLog(auth, '修改規格', s.nameZh||s.nameEn, cxFromSpec(oldR));
+    cxPut('cxSpec', o, row); out.push(cxFromSpec(o));
+  }
+  return {ok:true, specs:out};
+}
+function cxSpecDel(auth, p){
+  const id = cxStr(p.id,40), row = cxFindRow('cxSpec', id);
+  if(row < 0) return {error:'找不到這筆規格，可能已經被刪除'};
+  const old = cxFromSpec(rows('cxSpec').find(function(r){ return String(r['規格ID']).trim() === id; }));
+  cxLog(auth, '刪除規格', old.nameZh||old.nameEn, old);
+  sheet('cxSpec').deleteRow(row);
+  return {ok:true, id:id};
+}
+/* 管理員更新報價單設定：只改有傳來的項目 */
+function cxCfgSet(auth, p){
+  if(!isAdmin(auth.role)) return {error:'只有管理員可以修改報價單設定', denied:true};
+  const set = p.set || {}, sh = sheet('cxCfg');
+  Object.keys(set).forEach(function(k){
+    let row = cxFindRow('cxCfg', k); if(row < 0) row = sh.getLastRow()+1;
+    sh.getRange(row,1,1,2).setNumberFormat('@').setValues([[k, cxCell(String(set[k]))]]);
+  });
+  cxLog(auth, '修改報價單設定', Object.keys(set).join('、').slice(0,300), null);
+  return {ok:true, keys:Object.keys(set).length};
 }
