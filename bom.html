@@ -269,7 +269,7 @@ let IDX={}, BIDX={};
 /* ---------- 版本檢查：瀏覽器常把舊版 bom.html 暫存住（重新整理也一樣），
    開頁時抓線上最新版比對 BUILD，不同就自動換成新版網址（加 ?v= 讓暫存失效）；
    用一陣子回到這個分頁時，若有新版就在上方提示 ---------- */
-const BUILD='20261222-1500';
+const BUILD='20261224-1330';
 async function bomLatestBuild(){
   try{ const t=await fetch(location.pathname+'?build='+Date.now(),{cache:'no-store'}).then(r=>r.text());
        const m=t.match(/const BUILD='([^']+)'/); return m?m[1]:null; }catch(e){ return null; }
@@ -3548,7 +3548,7 @@ function doAddMove(code){
 function mvDel(ix){ MVORD.lines.splice(ix,1); saveDraft(); vMove(); }
 function mvQty(ix,v){ const n=parseFloat(v); MVORD.lines[ix].qty=isNaN(n)?0:n; saveDraft(); vMoveSummary(); }
 function mvNote(ix,v){ MVORD.lines[ix].note=v; saveDraft(); }
-function mvHead(k,v){ MVORD[k]=v; saveDraft(); if(k==='type') vMove(); else vMoveSummary(); }
+function mvHead(k,v){ MVORD[k]=v; saveDraft(); if(k==='type') vMoveSoon(); else vMoveSummary(); }
 function mvClear(){
   if(!MVORD.lines.length) return;
   dialog('清空單據',`<p>確定要清掉這張還沒送出的單據（${MVORD.lines.length} 項）嗎？</p>
@@ -3658,6 +3658,11 @@ async function doMvSubmit(){
 const dateOnly=v=>String(v||'').trim().slice(0,10);
 const hhmm=v=>{ const m=String(v||'').match(/(\d{1,2}):(\d{2})/); return m?('0'+m[1]).slice(-2)+':'+m[2]:''; };
 const moveSt={q:'',type:'',open:'',ym:''};
+/* 匯出用：只取畫面上選的類別（全部／入庫／領料／退料） */
+function movesPicked(){
+  const src=S.moves||[];
+  return moveSt.type ? src.filter(m=>m.type===moveSt.type) : src;
+}
 /* 把逐列紀錄依單號組成一張張單 */
 function moveOrders(){
   const g={}, order=[];
@@ -3749,7 +3754,7 @@ function vMove(){
   const list=moveOrders();
   const hist=`
   <div class="card">
-    <h2>歷史單據 <span class="sub">${moveSt.ym?`${moveSt.ym.slice(0,4)}/${moveSt.ym.slice(4)}　`:''}共 ${list.length} 張${(S.moves||[]).length?`／${S.moves.length} 筆明細`:''}</span></h2>
+    <h2>歷史單據 <span class="sub">${moveSt.ym?`${moveSt.ym.slice(0,4)}/${moveSt.ym.slice(4)}　`:''}共 ${list.length} 張${list.length?`／${list.reduce((n,o)=>n+o.lines.length,0)} 筆明細`:''}</span></h2>
     <div class="row" style="margin-bottom:10px">
       <div class="grow"><input type="search" id="mvq" placeholder="搜尋單號 / 品號 / 品名 / 原因 / 領用人…" value="${esc(moveSt.q)}"></div>
       <div class="chips">
@@ -3760,8 +3765,8 @@ function vMove(){
         <option value="">全部月份</option>
         ${moveMonths().map(m=>`<option value="${m}"${moveSt.ym===m?' selected':''}>${m.slice(0,4)}/${m.slice(4)}</option>`).join('')}
       </select>
-      <button class="btn pri" onclick="exportMovesMonth()">${moveSt.ym?`匯出 ${moveSt.ym.slice(0,4)}/${moveSt.ym.slice(4)}`:'匯出本月'} Excel</button>
-      <button class="btn" onclick="exportMoves()">匯出全部</button>
+      <button class="btn pri" onclick="exportMovesMonth()">${moveSt.ym?`匯出 ${moveSt.ym.slice(0,4)}/${moveSt.ym.slice(4)}${moveSt.type?' ':''}`:'匯出本月'}${moveSt.type} Excel</button>
+      <button class="btn" onclick="exportMoves()">匯出全部${moveSt.type}</button>
     </div>
     ${list.length?`<div class="tblwrap" style="max-height:60vh"><table><thead><tr>
       <th class="nos">單號</th><th class="nos">日期</th><th class="nos">類別</th><th class="nos">倉別</th>
@@ -3798,11 +3803,15 @@ function vMove(){
   if(q) q.oninput=e=>{moveSt.q=e.target.value; vMove(); const n=document.getElementById('mvq');
     if(n){n.focus(); n.setSelectionRange(n.value.length,n.value.length);}};
   const ym=document.getElementById('mvym');
-  if(ym) ym.onchange=e=>{ moveSt.ym=e.target.value; vMove(); };
+  if(ym) ym.onchange=e=>{ moveSt.ym=e.target.value; vMoveSoon(); };
   el.querySelectorAll('.chip[data-mt]').forEach(c=>c.onclick=()=>{moveSt.type=c.dataset.mt; vMove();});
   paintMoveBadge();
   if(typeof applyReadonlyUI==='function') applyReadonlyUI();
 }
+/* 由下拉選單 <select> 觸發的重畫一律走這裡：vMove() 會把選單本身刪掉重建，
+   若在 change 事件當下就刪，Safari 還在收選單，會讀到已刪除的物件而整頁當掉
+   （畫面顯示「重複發生問題」，2026/12/24）。排到下一輪再畫就不會。 */
+function vMoveSoon(){ setTimeout(vMove,0); }
 /* 只重算待送出區的數字，避免整頁重繪讓輸入框失焦 */
 function vMoveSummary(){
   const el=$('#v-move'); if(!el||!el.classList.contains('on')) return;
@@ -3953,8 +3962,8 @@ function moveAmt(code, qty){
   return Math.round((+c) * (+qty||0) * 100) / 100;   /* 總價取到小數 2 位 */
 }
 function exportMoves(){
-  const src=S.moves||[];
-  if(!src.length) return toast('沒有可匯出的紀錄');
+  const src=movesPicked();
+  if(!src.length) return toast(moveSt.type?`沒有「${moveSt.type}」紀錄可匯出`:'沒有可匯出的紀錄');
   const wb=XLSX.utils.book_new();
   /* 分頁一：系統完整欄位 */
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(src.map(m=>({
@@ -3979,7 +3988,7 @@ function exportMoves(){
       '備註': [m.note, m.type!=='領料'?('（'+m.type+'）'):''].filter(Boolean).join(' ')
     };
   })),'簡易領料紀錄');
-  XLSX.writeFile(wb,'庫存異動紀錄_'+todayStr().replace(/-/g,'')+'.xlsx');
+  XLSX.writeFile(wb,'庫存異動紀錄_'+(moveSt.type?moveSt.type+'_':'')+todayStr().replace(/-/g,'')+'.xlsx');
 }
 </script>
 <script>
@@ -4382,8 +4391,9 @@ function exportMovesMonth(){
   if(!all.length) return toast('還沒有任何異動紀錄');
   let ym=moveSt.ym;
   if(!ym){ const d=new Date(), p=n=>(n<10?'0':'')+n; ym=''+d.getFullYear()+p(d.getMonth()+1); }
-  const src=all.filter(m=>ymOf(m.date)===ym);
-  if(!src.length) return toast(ym.slice(0,4)+'/'+ym.slice(4)+' 沒有異動紀錄');
+  const tp=moveSt.type;                         /* 只匯出畫面上選的類別 */
+  const src=movesPicked().filter(m=>ymOf(m.date)===ym);
+  if(!src.length) return toast(ym.slice(0,4)+'/'+ym.slice(4)+' 沒有'+(tp?'「'+tp+'」':'異動')+'紀錄');
 
   /* 分頁一：逐筆明細 */
   const detail=src.map(m=>({
@@ -4412,6 +4422,9 @@ function exportMovesMonth(){
     const b=byCode[m.code]; b[m.type] = (b[m.type]||0) + (+m.qty||0); b.nos[m.no]=1;
     if(!b.name) b.name=m.name; if(!b.unit) b.unit=m.unit; });
   const codes=corder.sort().map(c=>{ const b=byCode[c];
+    /* 只選一種類別時，不列其他類別的欄位，免得 0 被誤會成那個月沒有進出 */
+    if(tp) return {'品號':c,'品名':b.name||itemOf(c).name||'','單位':b.unit||itemOf(c).unit||'',
+      [tp+'合計']:b[tp]||0,'單據數':Object.keys(b.nos).length,'目前庫存':itemOf(c).stock};
     return {'品號':c,'品名':b.name||itemOf(c).name||'','單位':b.unit||itemOf(c).unit||'',
       '入庫合計':b['入庫']||0,'領料合計':b['領料']||0,'退料合計':b['退料']||0,
       '淨變動':(b['入庫']||0)+(b['退料']||0)-(b['領料']||0),
@@ -4431,8 +4444,8 @@ function exportMovesMonth(){
   const s3=XLSX.utils.json_to_sheet(codes);
   s3['!cols']=[{wch:17},{wch:28},{wch:6},{wch:9},{wch:9},{wch:9},{wch:9},{wch:7},{wch:9}];
   XLSX.utils.book_append_sheet(wb,s3,'料號彙總');
-  XLSX.writeFile(wb,'庫存異動_'+ym+'.xlsx');
-  toast(ym.slice(0,4)+'/'+ym.slice(4)+' 已匯出：'+order.length+' 張單、'+src.length+' 筆明細');
+  XLSX.writeFile(wb,'庫存異動_'+ym+(tp?'_'+tp:'')+'.xlsx');
+  toast(ym.slice(0,4)+'/'+ym.slice(4)+(tp?' '+tp:'')+' 已匯出：'+order.length+' 張單、'+src.length+' 筆明細');
 }
 
 /* ============================================================

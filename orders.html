@@ -707,6 +707,8 @@ function readForm(){
   FORM.req=fromInputDate($('#f_req').value); FORM.picker=$('#f_picker').value; FORM.memo=$('#f_memo').value;
   FORM.items.forEach((it,i)=>{ it.qty=$('#it_q'+i).value; it.remarks=$('#it_r'+i).value; });
 }
+/* 下拉選單觸發的重畫：等 Safari 把選單收完再畫，當下就刪掉選單會讓 Safari 整頁當掉（2026/12/24） */
+function paintFormSoon(){ setTimeout(()=>{ if(FORM&&$('#f_req')) paintForm(); },0); }
 function paintForm(){
   const f=FORM, isNew=f.mode==='create';
   const itemRows = f.items.map((it,i)=>'<tr><td>'+(i+1)+'</td>'+
@@ -719,13 +721,13 @@ function paintForm(){
     '<td><input type="text" id="it_r'+i+'" value="'+esc(it.remarks||'')+'"></td>'+
     '<td><button class="btn sm" type="button" onclick="readForm();FORM.items.splice('+i+',1);if(!FORM.items.length)FORM.items.push({qty:1,unit:\'pcs\'});paintForm()">✕</button></td></tr>').join('');
   dialog(isNew?'建立新訂單':'修改訂單 '+f.no,
-    (isNew?'<div class="row"><div class="fld" style="flex:1"><label>1. 訂單種類</label><select id="f_type" onchange="readForm();paintForm()">'+
+    (isNew?'<div class="row"><div class="fld" style="flex:1"><label>1. 訂單種類</label><select id="f_type" onchange="readForm();paintFormSoon()">'+
       Object.keys(TYPES).map(k=>'<option value="'+k+'"'+(f.type===k?' selected':'')+'>'+TYPES[k].name+'（'+TYPES[k].ex+'）</option>').join('')+'</select></div>'+
       '<div class="fld" style="flex:1"><label>2. 訂單編號 <label class="inl"><input type="checkbox" id="f_auto" '+(f.auto?'checked':'')+
       ' onchange="readForm();paintForm()"> 自動取號</label></label><input type="text" id="f_no" value="'+esc(f.auto?suggestNo(f.type):f.no)+'"'+
       (f.auto?' readonly class="ro"':'')+' placeholder="'+TYPES[f.type].ex+'"></div></div>'+
       (f.auto?'<div class="hint" style="margin:-6px 0 10px">送出時伺服器會再取一次號，兩人同時建單也不會撞號。</div>':''):'')+
-    '<div class="fld"><label>3. 訂單用途</label><select id="f_purpose" onchange="readForm();paintForm()">'+
+    '<div class="fld"><label>3. 訂單用途</label><select id="f_purpose" onchange="readForm();paintFormSoon()">'+
       PURPOSES.map(p=>'<option'+(f.purpose===p?' selected':'')+'>'+esc(p)+'</option>').join('')+
       '<option value="__other"'+(f.purpose==='__other'?' selected':'')+'>其他（請說明）</option></select>'+
       (f.purpose==='__other'?'<input type="text" id="f_other" style="margin-top:6px" placeholder="請說明用途" value="'+esc(f.other)+'">':'')+'</div>'+

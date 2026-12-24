@@ -708,9 +708,11 @@ function vList(){
 
   $('#q').oninput=e=>{ Q=e.target.value; const p=e.target.selectionStart; vList();
     const n=$('#q'); n.focus(); n.setSelectionRange(p,p); };
-  $('#fp').onchange=e=>{ FP=e.target.value; vList(); };
-  $('#fy').onchange=e=>{ FY=e.target.value; vList(); };
-  $('#fc').onchange=e=>{ FC=e.target.value; vList(); };
+  /* 等 Safari 把下拉選單收完再重畫：vList() 會刪掉選單本身，當下就刪會讓 Safari 整頁當掉（2026/12/24） */
+  const later=()=>setTimeout(vList,0);
+  $('#fp').onchange=e=>{ FP=e.target.value; later(); };
+  $('#fy').onchange=e=>{ FY=e.target.value; later(); };
+  $('#fc').onchange=e=>{ FC=e.target.value; later(); };
 }
 function clearFilter(){ Q=''; FP=''; FY=''; FC=''; FBAD=false; vList(); }
 
