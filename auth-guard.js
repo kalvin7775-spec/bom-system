@@ -40,7 +40,7 @@
     });
   }
   function purge(){
-    [TK, 'bom_pw_v2', 'bom_me_v1', 'ot_cache_v1', 'ot_items_v1'].forEach(del);
+    [TK, 'bom_pw_v2', 'bom_me_v1', 'ot_cache_v1', 'ot_items_v1', 'an_sales_v1'].forEach(del);
     return Promise.all([clearDb('bomdb'), clearDb('serialdb')]);
   }
   function toLogin(msg){
@@ -107,6 +107,11 @@
   call('me').then(function(d){
     if(d.error && d.needLogin) return purge().then(function(){ toLogin(d.error); });
     if(d.token){ try{ localStorage.setItem(TK, d.token); }catch(e){} }
-    if(d.ok) paint(d.name);
-  }).catch(function(){});
+    if(d.ok){
+      paint(d.name);
+      /* 「業務相關」只有授權人員能進：把結果交給頁面決定要不要上鎖（真正的檢查在後端） */
+      try{ localStorage.setItem('an_sales_v1', d.sales ? '1' : '0'); }catch(e){}
+    }
+    document.dispatchEvent(new CustomEvent('an-me', {detail:d}));
+  }).catch(function(){ document.dispatchEvent(new CustomEvent('an-me', {detail:null})); });
 })();
